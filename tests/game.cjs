@@ -48,11 +48,12 @@ function setup() {
   };
   vm.runInNewContext(fs.readFileSync('public/game.js','utf8'),context);
   const world = Object.assign({el:scene},components['rainbow-world']); world.init();
+  scene.components = {'rainbow-world':world};
   const flight = Object.assign({el:rig},components['flight-controls']); flight.init();
   return {world,flight,rig,wallet,label,setSession:value=>session=value};
 }
 
-test('coin trail awards once per coin, updates both wallets, and can be completed', () => {
+test('coin trail awards once per pickup and updates both wallets', () => {
   const {world,rig,wallet,label} = setup();
   assert.equal(world.dancers.length,5); assert.equal(world.coins.length,22);
   world.tick(0); assert.equal(world.money,0);
@@ -63,7 +64,62 @@ test('coin trail awards once per coin, updates both wallets, and can be complete
   }
   assert.equal(world.money,22);
   assert.match(label.textContent,/\$22/);
-  assert.match(wallet.attrs.sign.text,/All 22 coins/);
+  assert.match(wallet.attrs.sign.text,/\$22/);
+});
+
+test('coins keep respawning after five seconds once the player moves away', () => {
+  const {world,rig} = setup();
+  const coin = world.coins[0];
+  rig.object3D.position.copy(coin.point).add(new Vector3(0,-1.6,0));
+  world.tick(0); world.tick(6000);
+  assert.equal(world.money,1); assert.equal(coin.collected,true);
+  rig.object3D.position.set(-15,0,0); world.tick(6010);
+  assert.equal(coin.collected,false); assert.equal(coin.el.object3D.visible,true);
+  rig.object3D.position.copy(coin.point).add(new Vector3(0,-1.6,0)); world.tick(6020);
+  assert.equal(world.money,2);
+});
+
+test('maze requires entry and awards ten once per completed run', () => {
+  const {world,rig} = setup();
+  rig.object3D.position.set(17.6,0,-13.6); world.tick(0);
+  assert.equal(world.money,0);
+  rig.object3D.position.set(8,0,-4); world.tick(100);
+  assert.equal(world.maze.active,true);
+  assert.equal(world.mazeAllows(8,-4),true);
+  assert.equal(world.mazeAllows(9.6,-5.6),false);
+  assert.equal(world.mazeAllows(6,-4),false);
+  rig.object3D.position.set(17.6,0,-13.6); world.tick(200); world.tick(210);
+  assert.equal(world.money,10); assert.equal(world.maze.active,false);
+  rig.object3D.position.set(8,0,-4); world.tick(300);
+  rig.object3D.position.set(17.6,0,-13.6); world.tick(400);
+  assert.equal(world.money,20);
+});
+
+test('shop checks proximity and money, deducts price once, and equips accessories', () => {
+  const {world,rig} = setup();
+  world.money=20; world.buyNearby(); assert.equal(world.money,20);
+  rig.object3D.position.set(-8,0,.1); world.money=4; world.buyNearby();
+  assert.equal(world.owned.size,0); assert.equal(world.money,4);
+  world.money=20; const before=world.dancers[0].el.children.length;
+  world.buyNearby(); assert.equal(world.money,15); assert.equal(world.owned.has('crown'),true);
+  assert.equal(world.dancers[0].el.children.length,before+1);
+  assert.equal(world.pet.children.length,1);
+  world.buyNearby(); assert.equal(world.money,15);
+  rig.object3D.position.set(-6,0,.1); world.buyNearby(); assert.equal(world.money,5);
+  rig.object3D.position.set(-4,0,.1); world.buyNearby(); assert.equal(world.money,2);
+  assert.equal(world.owned.size,3);
+});
+
+test('maze flight blocks walls and vertical shortcuts and home cancels the run', () => {
+  const {world,flight,rig} = setup();
+  rig.object3D.position.set(8,0,-4); world.tick(0);
+  flight.keys.add('KeyE'); flight.tick(50,50);
+  assert.equal(rig.object3D.position.y,0);
+  rig.object3D.position.set(8,0,-7.2); flight.keys.clear(); flight.keys.add('KeyW');
+  for (let i=0;i<40;i++) flight.tick(i*50,50);
+  assert.ok(rig.object3D.position.z > -7.9);
+  flight.keys.clear(); flight.keys.add('KeyR'); flight.tick(2200,50);
+  assert.equal(world.maze.active,false); assert.equal(rig.object3D.position.lengthSq(),0);
 });
 
 test('desktop flight stops on release, stays bounded, and home keeps earnings', () => {

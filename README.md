@@ -1,7 +1,8 @@
 # Maya's Unicorn World
 
 A tiny flying VR game for Quest 2: “Maya is the best!”, five pink fluffy
-unicorns dancing on a rainbow, and a trail of 22 collectible coins.
+unicorns dancing on a rainbow, endlessly respawning coins, a coin maze, and an
+accessory shop.
 Everything is served locally after a one-time bundle download.
 
 ## Playing
@@ -12,8 +13,17 @@ Everything is served locally after a one-time bundle download.
 - Desktop: drag to look; WASD or arrows fly; E rises; Q descends; R returns home.
 - Release the controls to stop immediately. Fly through a gold coin to collect it.
   Each coin gives **$1 of pretend Maya money**, shown in your view and on the page.
-  Collect all 22 to finish. Refresh the page to restart; money lasts for this play
-  session and has no real-world value. Returning home keeps collected coins.
+  Coins return after five seconds once you move away, so you can keep collecting.
+  Refresh the page to restart; money and accessories last for this play session
+  and have no real-world value. Returning home keeps your money and accessories.
+- Coin Maze: fly to the green START tile to the right of spawn. Inside the maze,
+  movement stays at corridor height and walls block your path. Reach the gold
+  EXIT tile to earn 10 coins. You can replay by returning to START. X / R leaves
+  an unfinished maze without a reward.
+- Shop: fly left of spawn to the pink stands. Stand near an accessory and press
+  **right A on Quest** or **B on the keyboard** to buy. Crown: $5; wings: $10;
+  bow: $3. Purchases appear on Maya's shop unicorn and all five rainbow unicorns.
+  Each accessory can be bought once; purchases cannot overdraw your wallet.
 
 ## Start
 
@@ -70,6 +80,7 @@ project files or certificate keys. Stop it with Ctrl+C.
 
 ## Checks
 
-`npm test` checks coin awards, wallet totals, flight controls, stopping, bounds,
+`npm test` checks coin awards and respawning, wallet totals, maze rewards and
+wall blocking, shop purchases, flight controls, stopping, bounds,
 returning home, and Quest input handling with simulated inputs. Rendering and
 physical controller behavior still need a browser/headset check.
