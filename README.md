@@ -1,8 +1,19 @@
 # Maya's Unicorn World
 
-A tiny stationary VR scene for Quest 2: “Maya is the best!”, a toy unicorn,
-and a few floating sparkles. No controllers or walking required. On desktop,
-drag to look around. Everything is served locally after a one-time bundle download.
+A tiny flying VR game for Quest 2: “Maya is the best!”, five pink fluffy
+unicorns dancing on a rainbow, and a trail of 22 collectible coins.
+Everything is served locally after a one-time bundle download.
+
+## Playing
+
+- Quest: left thumbstick moves where you look (look up to fly upward).
+  Right thumbstick up/down raises/lowers you; left/right turns in 30-degree steps.
+  Left X returns you to the start. Use the controllers rather than hand tracking.
+- Desktop: drag to look; WASD or arrows fly; E rises; Q descends; R returns home.
+- Release the controls to stop immediately. Fly through a gold coin to collect it.
+  Each coin gives **$1 of pretend Maya money**, shown in your view and on the page.
+  Collect all 22 to finish. Refresh the page to restart; money lasts for this play
+  session and has no real-world value. Returning home keeps collected coins.
 
 ## Start
 
@@ -54,5 +65,11 @@ Actual immersive VR must be checked in the headset.
 - Certificate expired: delete `.certs/` and restart (certificates last 30 days).
 - Port busy: run `PORT=8444 npm run dev`.
 
-The server exposes only the HTML page and A-Frame bundle; it does not serve
+The server exposes only the HTML page, game script, and A-Frame bundle; it does not serve
 project files or certificate keys. Stop it with Ctrl+C.
+
+## Checks
+
+`npm test` checks coin awards, wallet totals, flight controls, stopping, bounds,
+returning home, and Quest input handling with simulated inputs. Rendering and
+physical controller behavior still need a browser/headset check.
