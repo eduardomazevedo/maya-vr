@@ -1,0 +1,12 @@
+{
+  "name": "vr",
+  "version": "1.0.0",
+  "description": "Maya's tiny unicorn VR world",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node scripts/serve.cjs",
+    "start": "node scripts/serve.cjs"
+  },
+  "keywords": [],
+  "type": "commonjs"
+}
