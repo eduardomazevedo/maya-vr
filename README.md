@@ -16,14 +16,22 @@ Everything is served locally after a one-time bundle download.
   Coins return after five seconds once you move away, so you can keep collecting.
   Refresh the page to restart; money and accessories last for this play session
   and have no real-world value. Returning home keeps your money and accessories.
-- Coin Maze: fly to the green START tile to the right of spawn. Inside the maze,
+- Hard Coin Maze: a 21-by-21 labyrinth with 12 dead ends and a 160-step solution.
+  Fly to the green START tile to the right of spawn. Inside the maze,
   movement stays at corridor height and walls block your path. Reach the gold
-  EXIT tile to earn 10 coins. You can replay by returning to START. X / R leaves
+  EXIT tile, then go through the green doorway to the outside to earn 10 coins.
+  The maze remains 21 by 21. You can replay by returning to START. X / R leaves
   an unfinished maze without a reward.
 - Shop: fly left of spawn to the pink stands. Stand near an accessory and press
   **right A on Quest** or **B on the keyboard** to buy. Crown: $5; wings: $10;
-  bow: $3. Purchases appear on Maya's shop unicorn and all five rainbow unicorns.
-  Each accessory can be bought once; purchases cannot overdraw your wallet.
+  bow: $3; sunglasses: $4; party hat: $6; rainbow saddle: $8; necklace: $7;
+  glitter boots: $9; flower crown: $12; superhero cape: $11; headphones: $8;
+  rainbow tail bow: $4. Explore all five rows, including the free reset stand.
+  Purchases appear on Maya's
+  shop unicorn and all five rainbow unicorns. Purchases cannot overdraw your wallet.
+- Reset unicorn: use the green FREE reset stand in the shop's last row with the
+  same A / B control. It removes all worn accessories, keeping your money and
+  purchases. Return to any owned accessory's stand to equip it again for free.
 
 ## Start
 
@@ -81,6 +89,7 @@ project files or certificate keys. Stop it with Ctrl+C.
 ## Checks
 
 `npm test` checks coin awards and respawning, wallet totals, maze rewards and
-wall blocking, shop purchases, flight controls, stopping, bounds,
+wall blocking, maze solvability and difficulty, shop purchases, accessory reset
+and free re-equipping, flight controls, stopping, bounds,
 returning home, and Quest input handling with simulated inputs. Rendering and
 physical controller behavior still need a browser/headset check.

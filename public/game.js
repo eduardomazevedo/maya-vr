@@ -51,6 +51,8 @@ AFRAME.registerComponent('rainbow-world', {
     this.money = 0;
     this.totalCoins = 0;
     this.owned = new Set();
+    this.equipped = new Set();
+    this.accessoryGroups = [];
     this.shopItems = [];
     this.message = 'Fly into gold coins!';
     this.viewer = new T.Vector3();
@@ -108,25 +110,56 @@ AFRAME.registerComponent('rainbow-world', {
   },
   buildMaze() {
     this.maze = {active: false, size: 1.6, x: 8, z: -4, rows: [
-      '....###', '.##.###', '.#...##', '###.###', '#...###', '#.#####', '#......'
+      '.....#.........#.....',
+      '####.###.#####.#.####',
+      '...#.....#.#...#.....',
+      '.#.#######.#.###.###.',
+      '.#.#.......#...#...#.',
+      '.#.#.#####.###.#####.',
+      '.#.#.....#...#.#.....',
+      '.#######.###.#.#.####',
+      '.....#...#.#...#.....',
+      '.###.#.###.#####.###.',
+      '...#...#.....#.....#.',
+      '##.#####.###.#####.#.',
+      '...#...#...#...#...#.',
+      '.###.#.#.#.###.#####.',
+      '.#...#...#...#.......',
+      '.#.#########.#######.',
+      '.#.....#...#...#...#.',
+      '.#####.#.#####.#.#.#.',
+      '.#...#...#.....#.#...',
+      '.#.#.#####.#####.####',
+      '...#.......#.........'
     ]};
     const m = this.maze;
-    make('a-box', {position: '12.8 -.18 -8.8', width: 12, height: .3, depth: 12, color: '#ffe8b5'}, this.el);
-    make('a-plane', {position: '11 3 -2.9', width: 6, height: .75, sign: 'text: COIN MAZE - Get out = 10 coins!'}, this.el);
+    m.exit = {x: m.x + 20 * m.size, z: m.z - 0 * m.size};
+    m.exitGate = {x: m.exit.x, z: m.exit.z + m.size};
+    const width = m.rows[0].length * m.size;
+    const depth = m.rows.length * m.size;
+    const cx = m.x + (width - m.size)/2, cz = m.z - (depth-m.size)/2;
+    make('a-box', {position: `${cx} -.18 ${cz}`, width: width+2, height: .3, depth: depth+2, color: '#ffe8b5'}, this.el);
+    make('a-plane', {position: '12 4 -2.9', width: 8, height: 1, sign: 'text: HARD COIN MAZE - Get out = 10 coins!'}, this.el);
     make('a-plane', {position: '8 .02 -4', rotation: '-90 0 0', width: 1.4, height: 1.4, color: '#94f5ca'}, this.el);
     make('a-plane', {position: '8 2.2 -4', width: 2.5, height: .31, sign: 'text: START - fly into green tile'}, this.el);
-    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
-      if (m.rows[r][c] === '#') make('a-box', {position: `${m.x+c*m.size} 1.1 ${m.z-r*m.size}`,
-        width: m.size, height: 2.2, depth: m.size, color: (r+c)%2 ? '#c6a0ef' : '#f0a6d5'}, this.el);
+    // Merge adjacent wall cells to keep the larger maze light on Quest.
+    for (let r = 0; r < m.rows.length; r++) for (let c = 0; c < m.rows[r].length;) {
+      if (m.rows[r][c] !== '#') { c++; continue; }
+      const first = c;
+      while (m.rows[r][c] === '#') c++;
+      make('a-box', {position: `${m.x+(first+c-1)*m.size/2} 1.6 ${m.z-r*m.size}`,
+        width: (c-first)*m.size, height: 3.2, depth: m.size, color: '#c6a0ef'}, this.el);
     }
-    // Outside walls keep the challenge enclosed; the green start is the entrance.
-    make('a-box', {position: '6.4 1.1 -8.8', width: 1.6, height: 2.2, depth: 12.8, color: '#c6a0ef'}, this.el);
-    make('a-box', {position: '19.2 1.1 -8.8', width: 1.6, height: 2.2, depth: 12.8, color: '#c6a0ef'}, this.el);
-    make('a-box', {position: '13.6 1.1 -2.4', width: 9.6, height: 2.2, depth: 1.6, color: '#c6a0ef'}, this.el);
-    make('a-box', {position: '12 1.1 -15.2', width: 11.2, height: 2.2, depth: 1.6, color: '#c6a0ef'}, this.el);
-    make('a-plane', {position: '17.6 .03 -13.6', rotation: '-90 0 0', width: 1.3, height: 1.3, color: '#ffd438'}, this.el);
-    make('a-plane', {position: '17.6 2.4 -14.2', width: 2, height: .25, sign: 'text: EXIT +10 coins!'}, this.el);
-    make('a-plane', {position: '12 3.5 -1.8', width: 5, height: .625, sign: 'text: In the maze: no flying over walls. X / R to leave.'}, this.el);
+    // Tall perimeter walls with an entrance at column 0 and a real exit at column 20.
+    for (const x of [m.x-m.size, m.x+width]) make('a-box', {position: `${x} 1.6 ${cz}`, width: m.size, height: 3.2, depth: depth+2*m.size, color: '#c6a0ef'}, this.el);
+    make('a-box', {position: `${cx} 1.6 ${m.z-depth}`, width, height: 3.2, depth: m.size, color: '#c6a0ef'}, this.el);
+    make('a-box', {position: `${cx} 1.6 ${m.z+m.size}`, width: width-2*m.size, height: 3.2, depth: m.size, color: '#c6a0ef'}, this.el);
+    make('a-plane', {position: `${m.exit.x} .03 ${m.exit.z}`, rotation: '-90 0 0', width: 1.3, height: 1.3, color: '#ffd438'}, this.el);
+    make('a-box', {position: `${m.exit.x} -.18 ${m.exitGate.z+.5}`, width: 3.2, height: .3, depth: 4, color: '#a5efc9'}, this.el);
+    for (const side of [-1,1]) make('a-box', {position: `${m.exit.x+side*.74} 1.3 ${m.exitGate.z}`, width: .12, height: 2.6, depth: .2, color: '#5bdf99'}, this.el);
+    make('a-box', {position: `${m.exit.x} 2.65 ${m.exitGate.z}`, width: 1.6, height: .2, depth: .2, color: '#5bdf99'}, this.el);
+    make('a-plane', {position: `${m.exit.x} 3.1 ${m.exitGate.z}`, rotation: '0 180 0', width: 3, height: .375, sign: 'text: EXIT - GO THROUGH! +10 coins'}, this.el);
+    make('a-plane', {position: '12 3 -1.8', width: 6, height: .75, sign: 'text: Lots of dead ends! No flying. X / R to leave.'}, this.el);
   },
   mazeAllows(x, z) {
     const m = this.maze;
@@ -134,24 +167,32 @@ AFRAME.registerComponent('rainbow-world', {
     for (const dx of [-.18,.18]) for (const dz of [-.18,.18]) {
       const c = Math.floor((x + dx - m.x) / m.size + .5);
       const r = Math.floor((m.z - z - dz) / m.size + .5);
-      if (m.rows[r]?.[c] !== '.') return false;
+      const exitPassage = (r === -1 || r === -2) && c === m.rows[0].length-1;
+      if (!exitPassage && m.rows[r]?.[c] !== '.') return false;
     }
     return true;
   },
   buildShop() {
-    make('a-box', {position: '-6 -.2 -1', width: 8, height: .3, depth: 5, color: '#ffe3f2'}, this.el);
+    make('a-box', {position: '-6 -.2 5', width: 8, height: .3, depth: 17, color: '#ffe3f2'}, this.el);
     make('a-plane', {position: '-6 3.4 -2', width: 5, height: .625, sign: 'text: UNICORN ACCESSORY SHOP'}, this.el);
-    make('a-plane', {position: '-6 2.9 -2', width: 5, height: .625, sign: 'text: Stand by an item. Press A / B to buy.'}, this.el);
+    make('a-plane', {position: '-6 2.9 -2', width: 5, height: .625, sign: 'text: A on Quest / B on keyboard. Reset is free!'}, this.el);
     const items = [{id: 'crown', name: 'Golden crown', price: 5},
-      {id: 'wings', name: 'Fairy wings', price: 10}, {id: 'bow', name: 'Pink bow', price: 3}];
+      {id: 'wings', name: 'Fairy wings', price: 10}, {id: 'bow', name: 'Pink bow', price: 3},
+      {id: 'glasses', name: 'Cool sunglasses', price: 4}, {id: 'hat', name: 'Party hat', price: 6},
+      {id: 'saddle', name: 'Rainbow saddle', price: 8}, {id: 'necklace', name: 'Pearl necklace', price: 7},
+      {id: 'boots', name: 'Glitter boots', price: 9},
+      {id: 'flowers', name: 'Flower crown', price: 12}, {id: 'cape', name: 'Superhero cape', price: 11},
+      {id: 'headphones', name: 'Music headphones', price: 8}, {id: 'tailbow', name: 'Rainbow tail bow', price: 4},
+      {id: 'reset', name: 'Reset unicorn - FREE', price: 0}];
     items.forEach((item, i) => {
-      const x = -8 + i * 2;
-      const stand = make('a-entity', {position: `${x} 0 -1`}, this.el);
+      const x = -8 + (i % 3) * 2, z = -1 + Math.floor(i / 3) * 3;
+      const stand = make('a-entity', {position: `${x} 0 ${z}`}, this.el);
       make('a-cylinder', {position: '0 .5 0', radius: .55, height: 1, color: '#d3b0f2'}, stand);
-      this.addAccessory(stand, item.id, true);
+      if (item.id === 'reset') make('a-sphere', {position: '0 1.3 0', radius: .28, color: '#95f0ce'}, stand);
+      else this.addAccessory(stand, item.id, true);
       const label = make('a-plane', {position: '0 1.9 .1', width: 1.9, height: .2375,
         sign: `text: ${item.name} - $${item.price}`}, stand);
-      this.shopItems.push({...item, point: new T.Vector3(x, 1.6, .1), label});
+      this.shopItems.push({...item, point: new T.Vector3(x, 1.6, z+1.1), label});
     });
     const petStage = make('a-entity', {position: '-6 0 -4', rotation: '0 90 0'}, this.el);
     this.pet = document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
@@ -159,16 +200,64 @@ AFRAME.registerComponent('rainbow-world', {
     make('a-plane', {position: '-6 2.5 -3.5', width: 3, height: .375, sign: 'text: Maya\'s unicorn - dress me up!'}, this.el);
   },
   addAccessory(unicorn, id, display = false) {
-    const group = make('a-entity', {position: display ? (id === 'crown' ? '0 -.9 0' : '0 -.2 0') : '0 0 0'}, unicorn);
+    const offset = {crown: -.9, hat: -1, wings: -.2, bow: -.2, glasses: -.6, saddle: -.1, necklace: -.2, boots: .95,
+      flowers: -.85, cape: -.1, headphones: -.7, tailbow: .2};
+    const group = make('a-entity', {position: display ? `0 ${offset[id]} 0` : '0 0 0'}, unicorn);
+    if (!display) this.accessoryGroups.push(group);
     if (id === 'crown') {
       make('a-torus', {position: '-.65 2.27 0', rotation: '90 0 0', radius: .2, 'radius-tubular': .04, color: '#ffcf42'}, group);
       for (let i=0;i<3;i++) make('a-cone', {position: `${-.83+i*.17} 2.43 0`, 'radius-bottom': .075, height: .26, color: '#ffcf42'}, group);
     } else if (id === 'wings') {
       for (const side of [-1,1]) make('a-sphere', {position: `0 1.65 ${side*.55}`, scale: '.45 .65 .1', rotation: `${side*35} 0 0`, color: '#9cecff', 'segments-width': 12, 'segments-height': 8}, group);
-    } else {
+    } else if (id === 'bow') {
       for (const side of [-1,1]) make('a-sphere', {position: `-.46 1.64 ${side*.24}`, scale: '.16 .16 .22', color: '#f2389d'}, group);
       make('a-sphere', {position: '-.46 1.64 0', radius: .13, color: '#b54bd5'}, group);
+    } else if (id === 'glasses') {
+      for (const side of [-1,1]) make('a-sphere', {position: `-.92 2.04 ${side*.245}`, scale: '.13 .1 .035', color: '#472c76', 'segments-width': 10, 'segments-height': 6}, group);
+      make('a-box', {position: '-1.02 2.04 0', width: .04, height: .035, depth: .5, color: '#f346b0'}, group);
+    } else if (id === 'hat') {
+      make('a-cone', {position: '-.5 2.65 0', 'radius-bottom': .23, height: .65, color: '#74dfee'}, group);
+      make('a-sphere', {position: '-.5 2.99 0', radius: .1, color: '#ff79c6'}, group);
+    } else if (id === 'saddle') {
+      ['#ff8bb7','#ffe888','#8cdbff'].forEach((color,i) => make('a-box', {position: `${-.18+i*.18} 1.57 0`, width: .19, height: .12, depth: .72, color}, group));
+    } else if (id === 'necklace') {
+      for (let i=0;i<10;i++) {
+        const a = i*Math.PI/5;
+        make('a-sphere', {position: `${-.52+Math.cos(a)*.26} 1.55 ${Math.sin(a)*.27}`, radius: .065, color: i%2 ? '#fff7c4' : '#d4faff', 'segments-width': 8, 'segments-height': 6}, group);
+      }
+    } else if (id === 'boots') {
+      for (const x of [-.5,.5]) for (const z of [-.23,.23]) {
+        make('a-cylinder', {position: `${x} .25 ${z}`, radius: .14, height: .3, color: '#e653cb', 'segments-radial': 10}, group);
+        make('a-sphere', {position: `${x-.06} .16 ${z}`, scale: '.18 .12 .15', color: '#ffd45a', 'segments-width': 8, 'segments-height': 6}, group);
+      }
+    } else if (id === 'flowers') {
+      make('a-torus', {position: '-.65 2.3 0', rotation: '90 0 0', radius: .25, 'radius-tubular': .035, color: '#77d9a1'}, group);
+      for (let i=0;i<6;i++) {
+        const a=i*Math.PI/3, x=-.65+Math.cos(a)*.25, z=Math.sin(a)*.25;
+        make('a-sphere', {position: `${x} 2.33 ${z}`, scale: '.12 .065 .12', color: i%2 ? '#fd92cf' : '#c5a6ff', 'segments-width': 8, 'segments-height': 6}, group);
+        make('a-sphere', {position: `${x} 2.39 ${z}`, radius: .045, color: '#ffe47a', 'segments-width': 6, 'segments-height': 4}, group);
+      }
+    } else if (id === 'cape') {
+      make('a-box', {position: '.38 1.45 0', rotation: '0 0 -16', width: .95, height: .06, depth: .9, color: '#a840d1'}, group);
+      for (const side of [-1,1]) make('a-box', {position: '.38 1.12 '+side*.46, width: .95, height: .65, depth: .035, color: '#dc67d4'}, group);
+      make('a-sphere', {position: '-.16 1.52 .37', radius: .09, color: '#ffdc5e', 'segments-width': 8, 'segments-height': 6}, group);
+    } else if (id === 'headphones') {
+      make('a-torus', {position: '-.65 2.04 0', rotation: '0 90 0', radius: .32, 'radius-tubular': .045, color: '#8256db'}, group);
+      for (const side of [-1,1]) make('a-sphere', {position: `-.65 2.04 ${side*.29}`, scale: '.15 .18 .085', color: '#5be0e9', 'segments-width': 10, 'segments-height': 8}, group);
+    } else if (id === 'tailbow') {
+      for (const side of [-1,1]) make('a-sphere', {position: `.95 1.05 ${side*.18}`, scale: '.18 .15 .22', color: side<0 ? '#ff86c9' : '#87def5', 'segments-width': 10, 'segments-height': 8}, group);
+      make('a-sphere', {position: '.95 1.05 0', radius: .12, color: '#ffe47a'}, group);
     }
+  },
+  resetUnicorn() {
+    for (const group of this.accessoryGroups) group.remove();
+    this.accessoryGroups = [];
+    this.equipped.clear();
+    for (const item of this.shopItems) {
+      if (item.id !== 'reset') item.label.setAttribute('sign', 'text',
+        this.owned.has(item.id) ? `${item.name} - EQUIP FREE` : `${item.name} - $${item.price}`);
+    }
+    this.notice('Unicorn reset! Your purchases are kept.');
   },
   buyNearby() {
     if (!this.viewer || !this.shopItems) return;
@@ -176,11 +265,15 @@ AFRAME.registerComponent('rainbow-world', {
     const item = this.shopItems.filter(item => this.viewer.distanceToSquared(item.point) < 1.4**2)
       .sort((a,b) => this.viewer.distanceToSquared(a.point) - this.viewer.distanceToSquared(b.point))[0];
     if (!item) { this.notice('Visit the pink shop to buy!'); return; }
-    if (this.owned.has(item.id)) { this.notice('Already wearing that!'); return; }
-    if (this.money < item.price) { this.notice(`Need $${item.price} for ${item.name}`); return; }
-    this.money -= item.price; this.owned.add(item.id);
+    if (item.id === 'reset') { this.resetUnicorn(); return; }
+    if (this.equipped.has(item.id)) { this.notice('Already wearing that!'); return; }
+    if (!this.owned.has(item.id)) {
+      if (this.money < item.price) { this.notice(`Need $${item.price} for ${item.name}`); return; }
+      this.money -= item.price; this.owned.add(item.id);
+    }
+    this.equipped.add(item.id);
     for (const unicorn of [this.pet, ...this.dancers.map(d => d.el)]) this.addAccessory(unicorn, item.id);
-    item.label.setAttribute('sign', 'text', `${item.name} - OWNED`);
+    item.label.setAttribute('sign', 'text', `${item.name} - EQUIPPED`);
     this.notice(`${item.name} equipped!`);
   },
   tick(time) {
@@ -215,7 +308,7 @@ AFRAME.registerComponent('rainbow-world', {
       m.active = true;
       this.notice('Maze started! Find the gold exit.');
     }
-    if (m.active && Math.hypot(this.viewer.x-17.6, this.viewer.z+13.6) < .55) {
+    if (m.active && Math.abs(this.viewer.x-m.exitGate.x) < .55 && this.viewer.z > m.exitGate.z+.25) {
       m.active = false; this.money += 10; this.totalCoins += 10;
       this.notice('Maze complete! +10 coins!');
     }
@@ -302,9 +395,9 @@ AFRAME.registerComponent('flight-controls', {
     } else this.el.object3D.position.add(this.move);
     // Keep flight in a compact play area; releasing the controls stops immediately.
     const p = this.el.object3D.position;
-    p.x = T.MathUtils.clamp(p.x, -20, 20);
+    p.x = T.MathUtils.clamp(p.x, -20, 45);
     p.y = T.MathUtils.clamp(p.y, 0, 14);
-    p.z = T.MathUtils.clamp(p.z, -45, 8);
+    p.z = T.MathUtils.clamp(p.z, -45, 16);
   },
   remove() {
     window.removeEventListener('keydown', this.keydown);
