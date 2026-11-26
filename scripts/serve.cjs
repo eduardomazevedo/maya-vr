@@ -28,6 +28,7 @@ const files = {
   '/': [path.join(root, 'public/index.html'), 'text/html; charset=utf-8'],
   '/index.html': [path.join(root, 'public/index.html'), 'text/html; charset=utf-8'],
   '/game.js': [path.join(root, 'public/game.js'), 'text/javascript; charset=utf-8'],
+  '/polish.js': [path.join(root, 'public/polish.js'), 'text/javascript; charset=utf-8'],
   '/aframe.min.js': [bundle, 'text/javascript; charset=utf-8'],
 };
 const port = Number(process.env.PORT || 8443);

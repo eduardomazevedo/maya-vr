@@ -15,19 +15,21 @@ in another tab. At zero, you move to the audience beside the pink runway for an
 Each gets four seconds on the runway. If you are in the maze,
 the show takes you out without giving an unfinished-maze reward.
 
-Each round announces one of **15 themes**, including Pink Garden, Lilac Dream,
+Each round announces one of **21 themes**, including Pink Garden, Lilac Dream,
 Peach Picnic, Rainbow Party, Golden Royalty, Cloud Castle, Rose Tea Party,
 Glitter Pop Star, Moonlight Magic, Sunset Blossom, Butterfly Ball, and Candy
-Ribbon, plus Princess tea party, Pastel fairy garden, and Bows and blossoms.
+Ribbon, plus Princess tea party, Pastel fairy garden, Bows and blossoms,
+Mint Meadow, Sky Blue Ball, Honey Garden, Mermaid Lagoon, Rose and Mint,
+and Golden Fairy.
 Themes come from a shuffled deck: see every theme once before any repeat, with
 no immediate repeat at the boundary between decks. Refreshing begins a new deck.
 The top display and runway show the theme, and the page and runway give a
 specific color-and-style hint. The runway floor changes color with the theme.
 
 All 25 unicorns use the same toy fashion rubric out of 100:
-cute details (40), matching colors (30), theme fit (20), and matching motifs (10).
+cute details (20), matching colors (20), theme fit (50), and matching motifs (10).
 These are averages and proportions of item style tags, not points per item.
-Theme fit gives up to 10 points for the requested colors and 10 for the requested
+Theme fit gives up to 25 points for the requested colors and 25 for the requested
 motifs. Pink Garden, for example, favors pink flowers and bows; Lilac Dream
 favors purple fairy and princess details. Every theme has matching shop items.
 Each extra accessory overlapping the same body area loses 15 points. Neither
@@ -63,24 +65,27 @@ are kept; the old show contestants are cleared. Refreshing restarts the entire g
   Coins return after five seconds once you move away, so you can keep collecting.
   Refresh the page to restart; money and accessories last for this play session
   and have no real-world value. Returning home keeps your money and accessories.
-- Hard Coin Maze: a 21-by-21 labyrinth with 12 dead ends and a 160-step solution.
+- Easier Coin Maze: a 9-by-9 maze with a 28-step solution and gold trail markers.
   Fly to the green START tile to the right of spawn. Entering any part of the
   maze (even from above) places you at START and enables walking mode. Inside,
   movement stays at corridor height and walls block your path, including physical
   headset movement through walls. Reach the gold EXIT tile to immediately earn
   10 spendable coins. The wallet confirms the prize. Then go through the green
   doorway to resume flying. Standing on the finish tile cannot award twice.
-  The maze remains 21 by 21. You can replay by returning to START. X / R leaves
+  You can replay by returning to START. X / R leaves
   an unfinished maze without a reward.
 - Shop: fly left of spawn to the pink stands. Stand near an accessory and press
   **right A on Quest** or **B on the keyboard** to buy. Crown: $5; wings: $10;
   bow: $3; sunglasses: $4; party hat: $6; rainbow saddle: $8; necklace: $7;
   glitter boots: $9; flower crown: $12; superhero cape: $11; headphones: $8;
   rainbow tail bow: $4; Love potion: $2; Cloud potion: $3; Sunshine potion: $4.
-  There are **33 items**, including 18 extra rose, lilac, and peach variants:
+  There are **51 items**, including matching rose, lilac, peach, mint, sky-blue,
+  and honey-gold sets:
   tiaras, bows, fairy wings, flower crowns, pearls, glitter boots, tail ribbons,
   a picnic saddle, a princess cape, and two more potions. Prices appear on stands.
-  Explore all twelve rows, including the free reset and next-round stands.
+  Mint, sky-blue, and honey-gold each have a tiara ($5), wings ($7), bow ($3),
+  flower crown ($5), pearls ($4), and potion ($3).
+  Explore all eighteen rows, including the free reset and next-round stands.
   Purchases appear on Maya's
   shop unicorn and all five rainbow unicorns. Purchases cannot overdraw your wallet.
   Press A / B on an equipped item to take it off without a refund; owned items
@@ -139,7 +144,7 @@ Actual immersive VR must be checked in the headset.
 - Certificate expired: delete `.certs/` and restart (certificates last 30 days).
 - Port busy: run `PORT=8444 npm run dev`.
 
-The server exposes only the HTML page, game script, and A-Frame bundle; it does not serve
+The server exposes only the HTML page, game/polish scripts, and A-Frame bundle; it does not serve
 project files or certificate keys. Stop it with Ctrl+C.
 
 ## Checks
@@ -156,3 +161,30 @@ payouts, locked show outfits, spending the winnings, starting the next round,
 coordination and theme scoring, equal judging, varied rival outfits, and fair ties.
 Theme checks verify complete non-repeating cycles, no consecutive duplicates,
 announced palette/motif scoring, and matching shop items for every theme.
+
+## Visuals and Quest performance
+
+The scene uses warm directional and hemisphere light, filmic tone mapping,
+procedural daylight and grass textures, a metallic horn, eye highlights, and
+soft contact shadows. No remote images, models, or global installs are needed.
+These are lightweight visual improvements to the existing toy models.
+
+Quest 2 supports up to 120 Hz, not 125. On VR entry the app requests the highest
+browser-advertised rate at or below 120 Hz, falling back if a request is rejected.
+An older browser without this API keeps its default rate. Optional compositor
+foveation reduces resolution at the edges of the view. Actual sustained FPS
+must be measured on the headset; these changes do not guarantee 120 FPS.
+
+The readout on the page and in VR shows measured **app callback FPS** separately
+from the requested refresh target. It is an estimate of application cadence,
+not a GPU benchmark or a measurement of compositor-generated frames.
+
+Distant shop rows are hidden beyond 14 meters. Only three show contestants render
+at a time. Sign textures use a quarter of their former pixels, and repeated
+primitive models use fewer segments. Contact shadows avoid dynamic shadow maps.
+
+After updating from an older version, **restart `npm run dev`** so that the server
+recognizes the new `/polish.js` route, then refresh the Quest page.
+
+Frame-rate API and FPS-readout behavior are covered by simulated tests. Visual
+appearance, real device performance, and thermal behavior require a Quest check.

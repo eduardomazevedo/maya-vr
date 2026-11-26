@@ -17,6 +17,7 @@
   </style>
   <script src="/aframe.min.js"></script>
   <script src="/game.js"></script>
+  <script src="/polish.js"></script>
 </head>
 <body>
   <div id="show-hud" role="status"><div id="fashion-timer">Dress up! 5:00</div><div id="fashion-results"></div></div>
@@ -24,43 +25,48 @@
     <h1>Maya's Unicorn World 🦄</h1>
     <p>Fly through coins to earn pretend Maya dollars! Quest: left stick flies where you look; right stick up/down changes height, left/right turns. Left X returns home. Desktop: drag to look, WASD to fly, E/Q up/down, R home. Press the goggles button for VR.</p>
     <p id="wallet">Coins: 0 · Maya money: $0 (pretend)</p>
-    <p>You have 5 minutes to decorate for the theme at the top! Try 15 themes like Pink Garden, Lilac Dream, and Peach Picnic—no repeats until you see them all. Follow the color and style hint! Compete with 24 other unicorns. Everyone gets the same judging rules; ties use a random draw. Top-three prizes: 30, 20, and 10 coins!</p>
-    <p>The shop has 33 decorations, including matching rose, lilac, and peach sets! Press right A (Quest) or B (keyboard) to buy or equip. Press again to take an item off for free. Reset is free. The yellow Next fashion round stand starts another five-minute round. The maze still gives 10 coins!</p>
+    <p>You have 5 minutes to decorate! Try 21 themes, including Mint Meadow, Sky Blue Ball and Honey Garden. Theme matching is half your score. All 25 contestants get the same rules; ties use a fair draw. Top-three prizes: 30, 20, and 10 coins!</p>
+    <p>The shop has 51 decorations, with matching rose, lilac, peach, mint, sky-blue and honey-gold sets! Press right A (Quest) or B (keyboard) to buy or equip; press again to take it off. Reset is free. The yellow stand starts another fashion round. Follow the gold dots through the easier maze for 10 coins!</p>
+    <p id="performance">Checking frame rate…</p>
     <p id="status">Checking VR support…</p>
     <button onclick="document.getElementById('welcome').hidden = true">Hide this note</button>
   </aside>
-  <a-scene rainbow-world background="color: #b7e6ff" renderer="antialias: true" xr-mode-ui="XRMode: vr">
-    <a-light type="ambient" intensity="1.2"></a-light>
-    <a-light type="directional" position="-2 5 3" intensity="1"></a-light>
-    <a-plane rotation="-90 0 0" position="0 -3 0" width="200" height="200" color="#c9ece4"></a-plane>
+  <a-scene rainbow-world world-finish quest-performance fog="type: exponential; color: #dce9ec; density: 0.008" renderer="antialias: true; colorManagement: true; toneMapping: ACESFilmic; maxCanvasWidth: 1920; maxCanvasHeight: 1080" xr-mode-ui="XRMode: vr">
+    <a-light type="hemisphere" color="#dcecff" ground-color="#b7a48b" intensity="1.4"></a-light>
+    <a-light type="directional" color="#fff1d7" position="-2 5 3" intensity="2"></a-light>
+    <a-plane id="ground" rotation="-90 0 0" position="0 -3 0" width="200" height="200" color="#e4ead7"></a-plane>
     <a-plane sign="text: Maya is the best!" position="0 4.1 -5" width="4.8" height=".6"></a-plane>
     <a-plane sign="text: Fly into coins! Each coin = $1 of pretend money.; color: #60527b" position="0 3.6 -5" width="3.5" height=".4375"></a-plane>
 
     <template id="unicorn-template">
     <a-entity class="unicorn">
-      <a-sphere position="0 1.15 0" scale=".85 .46 .36" color="#ffc4e8"></a-sphere>
-      <a-cylinder position="-.53 1.62 0" rotation="0 0 -23" radius=".23" height=".8" color="#ffc4e8"></a-cylinder>
-      <a-sphere position="-.8 1.98 0" scale=".4 .27 .25" color="#ffc4e8"></a-sphere>
-      <a-sphere position="-1.08 1.9 0" scale=".24 .17 .22" color="#f8d5eb"></a-sphere>
-      <a-cone position="-.83 2.42 0" radius-bottom=".095" radius-top="0" height=".62" color="#ffd65c"></a-cone>
-      <a-cone position="-.57 2.27 -.14" radius-bottom=".1" height=".3" color="#e8b6f7"></a-cone>
-      <a-cone position="-.57 2.27 .14" radius-bottom=".1" height=".3" color="#f5b1d8"></a-cone>
-      <a-sphere position="-.91 2.04 .234" radius=".043" color="#302740"></a-sphere>
-      <a-sphere position="-.91 2.04 -.234" radius=".043" color="#302740"></a-sphere>
-      <a-cylinder position="-.5 .55 .23" radius=".105" height=".9" color="#ffc4e8"></a-cylinder>
-      <a-cylinder position="-.5 .55 -.23" radius=".105" height=".9" color="#ffc4e8"></a-cylinder>
-      <a-cylinder position=".5 .55 .23" radius=".105" height=".9" color="#ffc4e8"></a-cylinder>
-      <a-cylinder position=".5 .55 -.23" radius=".105" height=".9" color="#ffc4e8"></a-cylinder>
-      <a-sphere position="-.5 .15 .23" scale=".14 .12 .14" color="#c59cf3"></a-sphere>
-      <a-sphere position="-.5 .15 -.23" scale=".14 .12 .14" color="#c59cf3"></a-sphere>
-      <a-sphere position=".5 .15 .23" scale=".14 .12 .14" color="#c59cf3"></a-sphere>
-      <a-sphere position=".5 .15 -.23" scale=".14 .12 .14" color="#c59cf3"></a-sphere>
-      <a-sphere position="-.3 1.88 0" scale=".18 .22 .28" color="#f6a4d5"></a-sphere>
-      <a-sphere position="-.25 1.64 0" scale=".17 .2 .29" color="#c59cf3"></a-sphere>
-      <a-sphere position="-.12 1.45 0" scale=".2 .17 .3" color="#8ddde2"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="0 1.15 0" scale=".85 .46 .36" color="#ffc4e8"></a-sphere>
+      <a-cylinder segments-radial="12" position="-.53 1.62 0" rotation="0 0 -23" radius=".23" height=".8" color="#ffc4e8"></a-cylinder>
+      <a-sphere segments-width="16" segments-height="12" position="-.8 1.98 0" scale=".4 .27 .25" color="#ffc4e8"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-1.08 1.9 0" scale=".24 .17 .22" color="#f8d5eb"></a-sphere>
+      <a-cone segments-radial="16" position="-.83 2.42 0" radius-bottom=".095" radius-top="0" height=".62" color="#ffd65c" material="metalness: .65; roughness: .25"></a-cone>
+      <a-cone segments-radial="16" position="-.57 2.27 -.14" radius-bottom=".1" height=".3" color="#e8b6f7"></a-cone>
+      <a-cone segments-radial="16" position="-.57 2.27 .14" radius-bottom=".1" height=".3" color="#f5b1d8"></a-cone>
+      <a-sphere segments-width="16" segments-height="12" position="-.91 2.04 .234" radius=".043" color="#302740"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-.91 2.04 -.234" radius=".043" color="#302740"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-.92 2.055 .271" radius=".012" color="#ffffff"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-.92 2.055 -.271" radius=".012" color="#ffffff"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-1.19 1.92 .17" radius=".019" color="#a35f83"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-1.19 1.92 -.17" radius=".019" color="#a35f83"></a-sphere>
+      <a-cylinder segments-radial="12" position="-.5 .55 .23" radius=".105" height=".9" color="#ffc4e8"></a-cylinder>
+      <a-cylinder segments-radial="12" position="-.5 .55 -.23" radius=".105" height=".9" color="#ffc4e8"></a-cylinder>
+      <a-cylinder segments-radial="12" position=".5 .55 .23" radius=".105" height=".9" color="#ffc4e8"></a-cylinder>
+      <a-cylinder segments-radial="12" position=".5 .55 -.23" radius=".105" height=".9" color="#ffc4e8"></a-cylinder>
+      <a-sphere segments-width="16" segments-height="12" position="-.5 .15 .23" scale=".14 .12 .14" color="#c59cf3"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-.5 .15 -.23" scale=".14 .12 .14" color="#c59cf3"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position=".5 .15 .23" scale=".14 .12 .14" color="#c59cf3"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position=".5 .15 -.23" scale=".14 .12 .14" color="#c59cf3"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-.3 1.88 0" scale=".18 .22 .28" color="#f6a4d5"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-.25 1.64 0" scale=".17 .2 .29" color="#c59cf3"></a-sphere>
+      <a-sphere segments-width="16" segments-height="12" position="-.12 1.45 0" scale=".2 .17 .3" color="#8ddde2"></a-sphere>
       <a-entity position=".78 1.22 0" rotation="0 0 30">
-        <a-sphere position=".13 -.2 0" scale=".17 .4 .16" color="#f6a4d5"></a-sphere>
-        <a-sphere position=".19 -.38 .025" scale=".14 .3 .14" color="#c59cf3"></a-sphere>
+        <a-sphere segments-width="16" segments-height="12" position=".13 -.2 0" scale=".17 .4 .16" color="#f6a4d5"></a-sphere>
+        <a-sphere segments-width="16" segments-height="12" position=".19 -.38 .025" scale=".14 .3 .14" color="#c59cf3"></a-sphere>
       </a-entity>
     </a-entity>
     </template>
@@ -71,6 +77,7 @@
       <a-entity id="head" camera look-controls position="0 1.6 0">
         <a-plane id="vr-timer" position="0 .48 -1.4" width="1.3" height=".1625" sign="text: Dress up! 5:00; color: #8b318b"></a-plane>
         <a-plane id="vr-wallet" position="0 -.43 -1.25" width="1.05" height=".13125" sign="text: Coins: 0 | Maya money: $0; color: #5b237d" material="depthTest: false" ></a-plane>
+        <a-plane id="vr-performance" position="0 -.61 -1.4" width="1.05" height=".13125" sign="text: Checking frame rate; color: #60527b"></a-plane>
       </a-entity>
     </a-entity>
   </a-scene>

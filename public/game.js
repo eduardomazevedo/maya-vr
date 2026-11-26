@@ -30,9 +30,17 @@ const EXTRA_ITEMS = [
   ['lilacPotion','Lilac dream potion',3,'potionBlue','purple','fairy',10],
   ['peachPotion','Peach blossom potion',3,'potionPink','peach','flowers',10]
 ].map(([id,name,price,base,palette,motif,cute])=>({id,name,price,base,palette,motif,cute}));
+for(const [key,label] of [['mint','Mint'],['blue','Sky'],['gold','Honey']]) {
+  for(const [suffix,name,base,motif,price] of [
+    ['Tiara','tiara','crown','princess',5], ['Wings','wings','wings','fairy',7],
+    ['Bow','bow','bow','bows',3], ['Flowers','flower crown','flowers','flowers',5],
+    ['Pearls','pearls','necklace','princess',4], ['Potion','potion','potionBlue','fairy',3]
+  ]) EXTRA_ITEMS.push({id:key+suffix,name:`${label} ${name}`,price,base,palette:key,motif,cute:10});
+}
 for(const item of EXTRA_ITEMS) STYLE[item.id]=[STYLE[item.base][0],item.palette,item.motif,item.cute];
 const PALETTES = {pink:['#ff9fce','#ffe1ef','#ff72ba'], purple:['#c9a3f5','#f0e1ff','#a777de'],
-  peach:['#ffc79e','#fff0d6','#ffe29c']};
+  peach:['#ffc79e','#fff0d6','#ffe29c'], mint:['#a2e5c5','#e4fff2','#71c9ae'],
+  blue:['#9ad5f5','#e4f6ff','#71b4e8'], gold:['#f3d27d','#fff1be','#d4a743']};
 const THEME_RULES = {
   'Princess tea party': {palettes:['pink','gold','purple'], motifs:['princess','bows'], hint:'Pink, gold or lilac with princess details and bows', color:'#f6bee8'},
   'Pastel fairy garden': {palettes:['pink','purple','blue'], motifs:['fairy','flowers'], hint:'Pastel wings, flowers and fairy potions', color:'#c8e8d4'},
@@ -48,7 +56,13 @@ const THEME_RULES = {
   'Moonlight Magic': {palettes:['purple','blue'], motifs:['fairy','princess'], hint:'Blue and lilac wings, tiaras and dream potions', color:'#c9c9f9'},
   'Sunset Blossom': {palettes:['peach','gold'], motifs:['flowers','princess'], hint:'Peach flowers and warm golden details', color:'#ffcfb1'},
   'Butterfly Ball': {palettes:['pink','purple','blue'], motifs:['fairy','bows'], hint:'Fairy wings with matching bows and potions', color:'#eed0ff'},
-  'Candy Ribbon': {palettes:['pink','peach','rainbow'], motifs:['bows','rainbow'], hint:'Candy-colored bows, ribbons and rainbow saddles', color:'#ffdae7'}
+  'Candy Ribbon': {palettes:['pink','peach','rainbow'], motifs:['bows','rainbow'], hint:'Candy-colored bows, ribbons and rainbow saddles', color:'#ffdae7'},
+  'Mint Meadow': {palettes:['mint'], motifs:['flowers','fairy'], hint:'Mint flowers, wings and magical potions', color:'#bde9d5'},
+  'Sky Blue Ball': {palettes:['blue'], motifs:['princess','bows'], hint:'Sky-blue tiaras, pearls and bows', color:'#c9e7fa'},
+  'Honey Garden': {palettes:['gold'], motifs:['flowers','fairy'], hint:'Honey-gold flowers, wings and potions', color:'#f5df9f'},
+  'Mermaid Lagoon': {palettes:['mint','blue'], motifs:['fairy','princess'], hint:'Sea-blue and mint wings, pearls and tiaras', color:'#b6e7e3'},
+  'Rose and Mint': {palettes:['pink','mint'], motifs:['bows','flowers'], hint:'Rose and mint bows and flower crowns', color:'#e3eccc'},
+  'Golden Fairy': {palettes:['gold'], motifs:['princess','fairy'], hint:'Golden tiaras, wings and pearls', color:'#f4dda6'}
 };
 const THEMES = Object.keys(THEME_RULES);
 const RUNWAY_TURN_MS = 4000;
@@ -62,11 +76,11 @@ function judgeOutfit(ids, theme) {
   if(!items.length) return {score:0,cute:0,coordination:0,theme:0,balance:0};
   const countBy=index=>items.reduce((all,item)=>(all[item[index]]=(all[item[index]]||0)+1,all),{});
   const palettes=Object.values(countBy(1)), motifs=Object.values(countBy(2)), slots=Object.values(countBy(0));
-  const cute=Math.round(items.reduce((sum,item)=>sum+item[3],0)/items.length*4);
-  const coordination=Math.round(Math.max(...palettes)/items.length*30);
+  const cute=Math.round(items.reduce((sum,item)=>sum+item[3],0)/items.length*2);
+  const coordination=Math.round(Math.max(...palettes)/items.length*20);
   const rule=THEME_RULES[theme] || THEME_RULES[THEMES[0]];
   const themePoints=Math.round(items.reduce((sum,item)=>sum+
-    (rule.palettes.includes(item[1]) ? 10 : 0)+(rule.motifs.includes(item[2]) ? 10 : 0),0)/items.length);
+    (rule.palettes.includes(item[1]) ? 25 : 0)+(rule.motifs.includes(item[2]) ? 25 : 0),0)/items.length);
   const balance=Math.round(Math.max(...motifs)/items.length*10);
   // Overlapping hats, necklaces, etc. clash. Buying more never directly earns points.
   const clashes=slots.reduce((sum,n)=>sum+Math.max(0,n-1),0)*15;
@@ -85,9 +99,9 @@ AFRAME.registerComponent('sign', {
   schema: { text: {type: 'string'}, color: {default: '#6935a0'} },
   init() {
     this.canvas = document.createElement('canvas');
-    this.canvas.width = 2048; this.canvas.height = 256;
+    this.canvas.width = 1024; this.canvas.height = 128;
     this.texture = new T.CanvasTexture(this.canvas);
-    const hud = this.el.id === 'vr-wallet' || this.el.id === 'vr-timer';
+    const hud = ['vr-wallet','vr-timer','vr-performance'].includes(this.el.id);
     this.material = new T.MeshBasicMaterial({map: this.texture, transparent: true,
       side: T.DoubleSide, depthTest: !hud, depthWrite: false});
     this.el.getObject3D('mesh').material = this.material;
@@ -95,13 +109,13 @@ AFRAME.registerComponent('sign', {
   },
   update() {
     const ctx = this.canvas.getContext('2d');
-    ctx.clearRect(0, 0, 2048, 256);
-    ctx.font = 'bold 132px sans-serif';
+    ctx.clearRect(0, 0, 1024, 128);
+    ctx.font = 'bold 66px sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     // A translucent backing keeps the wallet readable against sky and clouds.
-    ctx.fillStyle = '#fff7f0dd'; ctx.fillRect(0, 0, 2048, 256);
+    ctx.fillStyle = '#fff7f0dd'; ctx.fillRect(0, 0, 1024, 128);
     ctx.fillStyle = this.data.color;
-    ctx.fillText(this.data.text, 1024, 128, 2000);
+    ctx.fillText(this.data.text, 512, 64, 1000);
     this.texture.needsUpdate = true;
   },
   remove() { this.texture.dispose(); this.material.dispose(); }
@@ -113,6 +127,9 @@ function pathPoint(t) {
 
 function make(tag, attributes, parent) {
   const el = document.createElement(tag);
+  if(tag==='a-sphere') { el.setAttribute('segments-width',12); el.setAttribute('segments-height',8); }
+  if(tag==='a-cylinder' || tag==='a-cone') el.setAttribute('segments-radial',12);
+  if(tag!=='a-plane' && tag!=='a-entity' && !attributes.material) el.setAttribute('material','roughness: 0.55; metalness: 0.04');
   for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, value);
   parent.appendChild(el);
   return el;
@@ -153,7 +170,7 @@ AFRAME.registerComponent('rainbow-world', {
     });
     [0.13, .34, .56, .78, .96].forEach((t, index) => {
       const point = pathPoint(t);
-      const stage = make('a-entity', {position: `${point.x} ${point.y + .05} ${point.z}`}, this.el);
+      const stage = make('a-entity', {position: `${point.x} ${point.y + .05} ${point.z}`, 'soft-contact':''}, this.el);
       const unicorn = document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
       unicorn.setAttribute('scale', '.7 .7 .7');
       stage.appendChild(unicorn);
@@ -191,36 +208,26 @@ AFRAME.registerComponent('rainbow-world', {
   },
   buildMaze() {
     this.maze = {active: false, size: 1.6, x: 8, z: -4, rows: [
-      '.....#.........#.....',
-      '####.###.#####.#.####',
-      '...#.....#.#...#.....',
-      '.#.#######.#.###.###.',
-      '.#.#.......#...#...#.',
-      '.#.#.#####.###.#####.',
-      '.#.#.....#...#.#.....',
-      '.#######.###.#.#.####',
-      '.....#...#.#...#.....',
-      '.###.#.###.#####.###.',
-      '...#...#.....#.....#.',
-      '##.#####.###.#####.#.',
-      '...#...#...#...#...#.',
-      '.###.#.#.#.###.#####.',
-      '.#...#...#...#.......',
-      '.#.#########.#######.',
-      '.#.....#...#...#...#.',
-      '.#####.#.#####.#.#.#.',
-      '.#...#...#.....#.#...',
-      '.#.#.#####.#####.####',
-      '...#.......#.........'
+      '.....#...',
+      '####.###.',
+      '...#...#.',
+      '##.###.#.',
+      '...#...#.',
+      '.#.#.###.',
+      '.#.#.#...',
+      '.###.###.',
+      '.........'
     ]};
     const m = this.maze;
-    m.exit = {x: m.x + 20 * m.size, z: m.z - 0 * m.size};
+    m.exit = {x: m.x + (m.rows[0].length-1) * m.size, z: m.z - 0 * m.size};
     m.exitGate = {x: m.exit.x, z: m.exit.z + m.size};
+    const trail = [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [1, 4], [2, 4], [2, 5], [2, 6], [3, 6], [4, 6], [4, 5], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [8, 5], [8, 6], [8, 7], [8, 8], [7, 8], [6, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]];
+    trail.filter((_,i)=>i%2===0).forEach(([r,c])=>make('a-circle', {position: `${m.x+c*m.size} .025 ${m.z-r*m.size}`, rotation: '-90 0 0', radius: .11, color: '#e5aa35', material: 'shader: flat'}, this.el));
     const width = m.rows[0].length * m.size;
     const depth = m.rows.length * m.size;
     const cx = m.x + (width - m.size)/2, cz = m.z - (depth-m.size)/2;
     make('a-box', {position: `${cx} -.18 ${cz}`, width: width+2, height: .3, depth: depth+2, color: '#ffe8b5'}, this.el);
-    make('a-plane', {position: '12 4 -2.9', width: 8, height: 1, sign: 'text: HARD COIN MAZE - Get out = 10 coins!'}, this.el);
+    make('a-plane', {position: '12 4 -2.9', width: 8, height: 1, sign: 'text: COIN MAZE - Get out = 10 coins!'}, this.el);
     make('a-plane', {position: '8 .02 -4', rotation: '-90 0 0', width: 1.4, height: 1.4, color: '#94f5ca'}, this.el);
     make('a-plane', {position: '8 2.2 -4', width: 2.5, height: .31, sign: 'text: START - fly into green tile'}, this.el);
     // Merge adjacent wall cells to keep the larger maze light on Quest.
@@ -240,7 +247,7 @@ AFRAME.registerComponent('rainbow-world', {
     for (const side of [-1,1]) make('a-box', {position: `${m.exit.x+side*.74} 1.3 ${m.exitGate.z}`, width: .12, height: 2.6, depth: .2, color: '#5bdf99'}, this.el);
     make('a-box', {position: `${m.exit.x} 2.65 ${m.exitGate.z}`, width: 1.6, height: .2, depth: .2, color: '#5bdf99'}, this.el);
     make('a-plane', {position: `${m.exit.x} 3.1 ${m.exitGate.z}`, rotation: '0 180 0', width: 3, height: .375, sign: 'text: EXIT - Gold tile gives 10 coins!'}, this.el);
-    make('a-plane', {position: '12 3 -1.8', width: 6, height: .75, sign: 'text: Lots of dead ends! No flying. X / R to leave.'}, this.el);
+    make('a-plane', {position: '12 3 -1.8', width: 6, height: .75, sign: 'text: Follow the gold dots! X / R to leave.'}, this.el);
   },
   mazeAllows(x, z) {
     const m = this.maze;
@@ -299,7 +306,7 @@ AFRAME.registerComponent('rainbow-world', {
     }
   },
   buildShop() {
-    make('a-box', {position: '-6 -.2 16', width: 8, height: .3, depth: 39, color: '#ffe3f2'}, this.el);
+    make('a-box', {position: '-6 -.2 25', width: 8, height: .3, depth: 57, color: '#efe0db'}, this.el);
     make('a-plane', {position: '-6 3.4 -2', width: 5, height: .625, sign: 'text: UNICORN ACCESSORY SHOP'}, this.el);
     make('a-plane', {position: '-6 2.9 -2', width: 5, height: .625, sign: 'text: A on Quest / B on keyboard. Reset is free!'}, this.el);
     const items = [{id: 'crown', name: 'Golden crown', price: 5},
@@ -322,9 +329,9 @@ AFRAME.registerComponent('rainbow-world', {
       else this.addAccessory(stand, item.id, true);
       const label = make('a-plane', {position: '0 1.9 .1', width: 1.9, height: .2375,
         sign: `text: ${item.name} - $${item.price}`}, stand);
-      this.shopItems.push({...item, point: new T.Vector3(x, 1.6, z+1.1), label});
+      this.shopItems.push({...item, stand, point: new T.Vector3(x, 1.6, z+1.1), label});
     });
-    const petStage = make('a-entity', {position: '-6 0 -4', rotation: '0 90 0'}, this.el);
+    const petStage = make('a-entity', {position: '-6 0 -4', rotation: '0 90 0', 'soft-contact':''}, this.el);
     this.pet = document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
     petStage.appendChild(this.pet);
     make('a-plane', {position: '-6 2.5 -3.5', width: 3, height: .375, sign: 'text: Maya\'s unicorn - dress me up!'}, this.el);
@@ -489,7 +496,9 @@ AFRAME.registerComponent('rainbow-world', {
       ['roseWings','flowers','potionPink'], ['lilacWings','lilacFlowers','lilacPotion'],
       ['peachBow','daisyCrown','peachSaddle','peachPotion'], ['bow','roseTail','potionPink'],
       ['lilacBow','lilacFlowers','lilacTail'], ['crown','necklace','potionGold'],
-      ['wings','potionBlue'], ['roseTiara','roseCape','rosePearls']
+      ['wings','potionBlue'], ['roseTiara','roseCape','rosePearls'],
+      ['mintFlowers','mintWings','mintPotion'], ['blueTiara','blueBow','bluePearls'],
+      ['goldFlowers','goldWings','goldPotion'], ['mintTiara','blueWings','mintPearls']
     ];
     const looks=shuffled(rivalLooks);
     const outfits = [
@@ -499,7 +508,7 @@ AFRAME.registerComponent('rainbow-world', {
     f.duration = outfits.length * RUNWAY_TURN_MS;
     outfits.forEach((outfit,i) => {
       const x = -18+(i%2)*8;
-      const stage = make('a-entity',{position:`${x} 0 -10`},this.el);
+      const stage = make('a-entity',{position:`${x} 0 -10`, 'soft-contact':''},this.el);
       stage.object3D.visible = false;
       const unicorn = document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
       unicorn.setAttribute('scale','.8 .8 .8'); stage.appendChild(unicorn);
@@ -531,7 +540,7 @@ AFRAME.registerComponent('rainbow-world', {
     this.showTitle.setAttribute('sign','text',`Maya placed ${f.place}! +${f.prize} coins!`);
     this.showFashionTimer(`Maya: ${f.place}/25! +${f.prize} coins`);
     const j=f.ranking[place].judging;
-    document.querySelector('#fashion-results').textContent = `${results}. Maya: ${f.place} of 25, +${f.prize} coins. Your look: cute ${j.cute}/40, colors ${j.coordination}/30, theme ${j.theme}/20, harmony ${j.balance}/10, clashes -${j.clashes||0}. Exact ties use a fair draw. Yellow stand: next round.`;
+    document.querySelector('#fashion-results').textContent = `${results}. Maya: ${f.place} of 25, +${f.prize} coins. Your look: cute ${j.cute}/20, colors ${j.coordination}/20, theme ${j.theme}/50, harmony ${j.balance}/10, clashes -${j.clashes||0}. Exact ties use a fair draw. Yellow stand: next round.`;
     this.notice(`Fashion prize: +${f.prize} coins! Place ${f.place}!`);
   },
   updateFashion(now = Date.now()) {
@@ -564,6 +573,8 @@ AFRAME.registerComponent('rainbow-world', {
     this.updateFashion();
     this.updateMaze();
     camera.getWorldPosition(this.viewer);
+    // Distant shop rows contribute no draw calls; buying remains available nearby.
+    for(const item of this.shopItems) item.stand.object3D.visible=this.viewer.distanceToSquared(item.point)<14**2;
     for (const dancer of this.dancers) {
       const beat = time / 120 + dancer.phase;
       dancer.el.object3D.position.y = .08 + Math.abs(Math.sin(beat)) * .28;
@@ -676,7 +687,7 @@ AFRAME.registerComponent('flight-controls', {
     const p = this.el.object3D.position;
     p.x = T.MathUtils.clamp(p.x, -20, 45);
     p.y = T.MathUtils.clamp(p.y, world?.maze?.active ? -2 : 0, 14);
-    p.z = T.MathUtils.clamp(p.z, -45, 40);
+    p.z = T.MathUtils.clamp(p.z, -45, 60);
     world?.updateMaze();
   },
   remove() {

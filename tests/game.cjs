@@ -168,36 +168,36 @@ test('desktop flight stops on release, stays bounded, and home keeps earnings', 
   assert.equal(rig.object3D.position.lengthSq(),0); assert.equal(world.money,3);
 });
 
-test('all 33 accessories and potions can be bought, reset, and re-equipped for free', () => {
+test('all 51 accessories and potions can be bought, reset, and re-equipped for free', () => {
   const {world,rig} = setup();
   const items = world.shopItems.filter(item=>item.id!=='reset' && item.id!=='round');
-  assert.equal(items.length,33);
+  assert.equal(items.length,51);
   world.money=500;
   for (const item of items) {
     rig.object3D.position.copy(item.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
   }
   const balance = 500-items.reduce((sum,item)=>sum+item.price,0);
-  assert.equal(world.money,balance); assert.equal(world.equipped.size,33);
-  assert.equal(world.accessoryGroups.length,198);
+  assert.equal(world.money,balance); assert.equal(world.equipped.size,51);
+  assert.equal(world.accessoryGroups.length,306);
   const reset = world.shopItems.find(item=>item.id==='reset');
   rig.object3D.position.copy(reset.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
-  assert.equal(world.equipped.size,0); assert.equal(world.owned.size,33);
+  assert.equal(world.equipped.size,0); assert.equal(world.owned.size,51);
   assert.equal(world.pet.children.length,0); assert.equal(world.accessoryGroups.length,0);
   assert.equal(world.money,balance);
   world.buyNearby(); assert.equal(world.money,balance);
   for (const item of items) {
     rig.object3D.position.copy(item.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
   }
-  assert.equal(world.equipped.size,33); assert.equal(world.money,balance);
-  assert.equal(world.pet.children.length,33); assert.equal(world.accessoryGroups.length,198);
-  world.buyNearby(); assert.equal(world.equipped.size,32); assert.equal(world.accessoryGroups.length,192);
-  world.buyNearby(); assert.equal(world.equipped.size,33); assert.equal(world.money,balance);
+  assert.equal(world.equipped.size,51); assert.equal(world.money,balance);
+  assert.equal(world.pet.children.length,51); assert.equal(world.accessoryGroups.length,306);
+  world.buyNearby(); assert.equal(world.equipped.size,50); assert.equal(world.accessoryGroups.length,300);
+  world.buyNearby(); assert.equal(world.equipped.size,51); assert.equal(world.money,balance);
 });
 
-test('hard maze has a reachable long solution, many dead ends, and fits the flight bounds', () => {
+test('easier maze has a short solution and fits the flight bounds', () => {
   const {world,flight,rig} = setup();
   const m=world.maze;
-  assert.equal(m.rows.length,21); assert.equal(m.rows[0].length,21);
+  assert.equal(m.rows.length,9); assert.equal(m.rows[0].length,9);
   const queue=[[0,0]], distances=new Map([['0,0',0]]), parents=new Map();
   let deadEnds=0;
   for (let i=0;i<queue.length;i++) {
@@ -210,7 +210,7 @@ test('hard maze has a reachable long solution, many dead ends, and fits the flig
     }
   }
   const endKey=`${Math.round((m.z-m.exit.z)/m.size)},${Math.round((m.exit.x-m.x)/m.size)}`;
-  assert.ok(distances.get(endKey)>=150); assert.ok(deadEnds>=10);
+  assert.ok(distances.get(endKey)>=16 && distances.get(endKey)<=32); assert.ok(deadEnds>=2);
   // Walk the solved route through the same corridor-footprint checks used by flight.
   const route=[];
   for(let key=endKey;key;key=parents.get(key)) route.unshift(key.split(',').map(Number));
@@ -250,7 +250,7 @@ test('expanded shop and reset stand are reachable within the flight bounds', () 
 
 test('flying into any part of the maze starts at the entrance and disables rising', () => {
   const {world,rig,flight,headOffset} = setup();
-  rig.object3D.position.set(25,9,-20);
+  rig.object3D.position.set(12,9,-10);
   flight.keys.add('KeyE'); flight.tick(0,50);
   assert.equal(world.maze.active,true);
   assert.equal(rig.object3D.position.x,8); assert.equal(rig.object3D.position.z,-4);
@@ -459,18 +459,18 @@ for(const place of [4,25]) test(`place ${place} earns no coins and preserves a f
   world.finishFashionShow(); assert.equal(world.money,7);
 });
 
-test('all 15 themes appear before repeating, with no repeat across cycle boundaries', () => {
+test('all 21 themes appear before repeating, with no repeat across cycle boundaries', () => {
   const {world,themes,results} = setup();
-  assert.equal(themes.length,15);
+  assert.equal(themes.length,21);
   const sequence=[];
-  for(let i=0;i<45;i++) {
+  for(let i=0;i<63;i++) {
     const f=world.fashion;
     sequence.push(f.theme);
     assert.ok(results.textContent.includes(f.theme));
     assert.ok(world.themeTip.attrs.sign.text.length>10);
     f.phase='results'; world.startFashionRound();
   }
-  for(let start=0;start<45;start+=15) assert.equal(new Set(sequence.slice(start,start+15)).size,15);
+  for(let start=0;start<63;start+=21) assert.equal(new Set(sequence.slice(start,start+21)).size,21);
   for(let i=1;i<sequence.length;i++) assert.notEqual(sequence[i],sequence[i-1]);
 });
 
@@ -482,7 +482,25 @@ test('theme judging follows the announced palette and motifs, with suitable item
   const ids=world.shopItems.filter(item=>!['round','reset'].includes(item.id)).map(item=>item.id);
   for(const theme of themes) {
     const scores=ids.map(id=>judge([id],theme).theme);
-    assert.ok(scores.includes(20),`${theme} needs a matching item`);
-    assert.ok(Math.min(...scores)<20,`${theme} must distinguish looks`);
+    assert.ok(scores.includes(50),`${theme} needs a matching item`);
+    assert.ok(Math.min(...scores)<50,`${theme} must distinguish looks`);
   }
+});
+
+test('new colored themes reward matching mint, sky-blue and honey-gold sets equally',()=>{
+  const {judge}=setup();
+  for(const [id,theme] of [['mintFlowers','Mint Meadow'],['blueBow','Sky Blue Ball'],['goldWings','Honey Garden']]) {
+    const result=judge([id],theme);
+    assert.equal(result.theme,50);assert.equal(result.score,100);
+  }
+  assert.ok(judge(['mintFlowers'],'Mint Meadow').score>judge(['flowers'],'Mint Meadow').score);
+});
+
+test('only nearby shop rows render, while all items remain reachable and purchasable',()=>{
+  const {world,rig}=setup();
+  const first=world.shopItems[0],last=world.shopItems.at(-1);
+  rig.object3D.position.copy(first.point).add(new Vector3(0,-1.6,0));world.tick(0);
+  assert.equal(first.stand.object3D.visible,true);assert.equal(last.stand.object3D.visible,false);
+  rig.object3D.position.copy(last.point).add(new Vector3(0,-1.6,0));world.tick(100);
+  assert.equal(first.stand.object3D.visible,false);assert.equal(last.stand.object3D.visible,true);
 });
