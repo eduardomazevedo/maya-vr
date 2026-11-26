@@ -11,22 +11,26 @@ A five-minute timer starts when the scene loads, at the top of the webpage and
 in your VR view. Collect coins, visit the shop, and decorate Maya's unicorn
 before it reaches zero. The timer uses elapsed real time, including time spent
 in another tab. At zero, you move to the audience beside the pink runway for an
-18-second show with your unicorn, Cupcake, and Starlight. If you are in the maze,
+100-second show with **25 contestants total: Maya and 24 rival unicorns**.
+Each gets four seconds on the runway. If you are in the maze,
 the show takes you out without giving an unfinished-maze reward.
 
 Each round announces a theme: Princess tea party, Pastel fairy garden, or Bows
-and blossoms. All three unicorns use the same toy fashion rubric out of 100:
+and blossoms. All 25 unicorns use the same toy fashion rubric out of 100:
 cute details (40), matching colors (30), theme fit (20), and matching motifs (10).
 These are averages and proportions of item style tags, not points per item.
 Each extra accessory overlapping the same body area loses 15 points. Neither
 item price nor contestant identity earns points; a simple matching look can
 beat a large clashing outfit. This is a playful preset scoring system.
 
-Cupcake and Starlight draw varied looks from the same catalogue. Exact score
+Cupcake, Starlight, and 22 more named rivals draw varied looks from the same catalogue. Exact score
 ties use a shuffled draw with no preference for Maya. Outfits lock for the show;
 shopping and resetting resume after judging. First place wins **30 coins**, second
-**20 coins**, and third **10 coins**, paid once into the spendable wallet. The
-runway board and top display show the results, with a score breakdown on the page.
+**20 coins**, and third **10 coins**, paid once into the spendable wallet.
+Places 4–25 earn no fashion prize. The board displays the top three, while the
+top display and page also show Maya's rank out of 25 and score breakdown.
+Only the walker and next two entrants are visible during the show; afterward,
+the three winners pose together. This limits rendering work on Quest 2.
 
 Cute wearable potions are permanent decorations for this session: Love potion
 ($2), Cloud potion ($3), and Sunshine potion ($4). Each adds a colorful bottle and

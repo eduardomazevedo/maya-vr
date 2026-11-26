@@ -329,13 +329,14 @@ test('five-minute timer appears in both HUDs and starts a show with decorated ri
   world.maze.active=true;
   world.updateFashion(f.deadline);
   assert.equal(f.phase,'show'); assert.equal(world.maze.active,false);
-  assert.equal(f.contestants.length,3);
+  assert.equal(f.contestants.length,25);
+  assert.equal(new Set(f.contestants.map(c=>c.name)).size,25);
   assert.equal(f.contestants[1].name,'Cupcake'); assert.equal(f.contestants[2].name,'Starlight');
   assert.ok(f.contestants[1].unicorn.children.length>=2);
   assert.ok(f.contestants[2].unicorn.children.length>=2);
   assert.equal(rig.object3D.position.x,-14); assert.equal(rig.object3D.position.z,-4);
-  world.updateFashion(f.showStarted+6000); assert.match(timerLabel.textContent,/Cupcake/);
-  world.updateFashion(f.showStarted+12000); assert.match(timerLabel.textContent,/Starlight/);
+  world.updateFashion(f.showStarted+4000); assert.match(timerLabel.textContent,/Cupcake/);
+  world.updateFashion(f.showStarted+8000); assert.match(timerLabel.textContent,/Starlight/);
 });
 
 for(const [outfit,place,prize] of [
@@ -348,14 +349,15 @@ for(const [outfit,place,prize] of [
   const f=world.fashion;
   world.updateFashion(f.deadline);
   // Isolate payout placement; judging fairness and outfit ratings have separate checks.
-  f.contestants[0].score=place===1 ? 100 : place===2 ? 50 : 0;
+  f.contestants.forEach(c=>c.score=0);
+  f.contestants[0].score=place===1 ? 100 : place===2 ? 50 : 10;
   f.contestants[1].score=80; f.contestants[2].score=20;
-  world.updateFashion(f.showStarted+18000);
+  world.updateFashion(f.showStarted+f.duration);
   assert.equal(f.phase,'results'); assert.equal(f.place,place);
   assert.equal(world.money,prize); assert.equal(world.totalCoins,prize);
   assert.match(wallet.attrs.sign.text,new RegExp(`\\$${prize}`));
   assert.match(results.textContent,/1\..*30 coins.*2\..*20 coins.*3\..*10 coins/);
-  world.finishFashionShow(); world.updateFashion(f.showStarted+60000);
+  world.finishFashionShow(); world.updateFashion(f.showStarted+f.duration+60000);
   assert.equal(world.money,prize);
   const boots=world.shopItems.find(item=>item.id==='boots');
   rig.object3D.position.copy(boots.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
@@ -371,7 +373,7 @@ test('show outfits are frozen, and the next-round stand keeps purchases and mone
   rig.object3D.position.set(-6,0,.1); world.buyNearby(); world.resetUnicorn();
   assert.equal(world.money,15); assert.equal(world.equipped.size,1);
   world.startFashionRound(); assert.equal(f.phase,'show');
-  world.updateFashion(f.showStarted+18000); const balance=world.money;
+  world.updateFashion(f.showStarted+f.duration); const balance=world.money;
   const stand=world.shopItems.find(item=>item.id==='round');
   rig.object3D.position.copy(stand.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
   assert.equal(f.phase,'decorate'); assert.equal(f.round,2);
@@ -400,13 +402,13 @@ test('everyone uses the same judge and tied scores give each unicorn a fair chan
   world.updateFashion(world.fashion.deadline);
   const f=world.fashion;
   for(const c of f.contestants) assert.equal(c.score,judge(c.items,f.theme).score);
-  const wins={Maya:0,Cupcake:0,Starlight:0};
+  const wins=Object.fromEntries(f.contestants.map(c=>[c.name,0]));
   // Fixed-seed random generator makes this repeatable while exercising every draw.
-  for(let i=0;i<600;i++) {
+  for(let i=0;i<2500;i++) {
     for(const c of f.contestants) c.score=80;
     f.phase='show'; f.paid=false; world.finishFashionShow(); wins[f.ranking[0].name]++;
   }
-  for(const count of Object.values(wins)) assert.ok(count>150 && count<250,JSON.stringify(wins));
+  for(const count of Object.values(wins)) assert.ok(count>60 && count<140,JSON.stringify(wins));
 });
 
 test('themes and opponent looks vary over rounds without changing the scoring rules', () => {
@@ -420,4 +422,39 @@ test('themes and opponent looks vary over rounds without changing the scoring ru
     world.finishFashionShow(); world.startFashionRound();
   }
   assert.ok(themes.size>=2); assert.ok(looks.size>=5);
+});
+
+test('every one of the 25 contestants gets a runway turn before judging', () => {
+  const {world,timerLabel} = setup();
+  world.updateFashion(world.fashion.deadline);
+  const f=world.fashion;
+  assert.equal(f.duration,100000);
+  const seen=new Set();
+  for(let i=0;i<25;i++) {
+    world.updateFashion(f.showStarted+i*4000+2000);
+    assert.equal(f.phase,'show');
+    assert.match(timerLabel.textContent,new RegExp(`${i+1}/25: ${f.contestants[i].name}`));
+    assert.equal(f.contestants[i].stage.object3D.position.x,-14);
+    assert.ok(f.contestants[i].stage.object3D.visible);
+    assert.ok(f.contestants.filter(c=>c.stage.object3D.visible).length<=3);
+    seen.add(f.contestants[i].name);
+  }
+  assert.equal(seen.size,25); assert.equal(world.money,0);
+  world.updateFashion(f.showStarted+f.duration);
+  assert.equal(f.phase,'results'); assert.equal(f.ranking.length,25);
+  assert.equal(f.contestants.filter(c=>c.stage.object3D.visible).length,3);
+});
+
+for(const place of [4,25]) test(`place ${place} earns no coins and preserves a finite wallet`, () => {
+  const {world,results} = setup();
+  world.money=7; world.totalCoins=7;
+  world.updateFashion(world.fashion.deadline);
+  const f=world.fashion;
+  f.contestants.forEach((c,i)=>c.score=i===0 ? 50 : i<place ? 80 : 20);
+  world.updateFashion(f.showStarted+f.duration);
+  assert.equal(f.place,place); assert.equal(f.prize,0);
+  assert.equal(world.money,7); assert.equal(world.totalCoins,7);
+  assert.match(results.textContent,new RegExp(`Maya: ${place} of 25`));
+  assert.ok(!results.textContent.includes('undefined'));
+  world.finishFashionShow(); assert.equal(world.money,7);
 });

@@ -34,6 +34,11 @@ for(const item of EXTRA_ITEMS) STYLE[item.id]=[STYLE[item.base][0],item.palette,
 const PALETTES = {pink:['#ff9fce','#ffe1ef','#ff72ba'], purple:['#c9a3f5','#f0e1ff','#a777de'],
   peach:['#ffc79e','#fff0d6','#ffe29c']};
 const THEMES = ['Princess tea party','Pastel fairy garden','Bows and blossoms'];
+const RUNWAY_TURN_MS = 4000;
+const RIVAL_NAMES = ['Cupcake','Starlight','Peaches','Luna','Blossom','Twinkle',
+  'Rosie','Buttercup','Marshmallow','Daisy','Pearl','Poppy','Glitter','Bluebell',
+  'Honey','Clover','Lilac','Snowdrop','Cherry','Moonbeam','Sugarplum','Flora',
+  'Sparkle','Velvet'];
 
 function judgeOutfit(ids, theme) {
   const items=[...new Set(ids)].map(id=>STYLE[id]).filter(Boolean);
@@ -463,12 +468,13 @@ AFRAME.registerComponent('rainbow-world', {
     const looks=shuffled(rivalLooks);
     const outfits = [
       {name:'Maya', player:true, items:[...this.equipped]},
-      {name:'Cupcake', items:looks[0]},
-      {name:'Starlight', items:looks[1]}
+      ...RIVAL_NAMES.map((name,i)=>({name,items:looks[i%looks.length]}))
     ];
+    f.duration = outfits.length * RUNWAY_TURN_MS;
     outfits.forEach((outfit,i) => {
-      const x = -18+i*4;
+      const x = -18+(i%2)*8;
       const stage = make('a-entity',{position:`${x} 0 -10`},this.el);
+      stage.object3D.visible = false;
       const unicorn = document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
       unicorn.setAttribute('scale','.8 .8 .8'); stage.appendChild(unicorn);
       for(const id of outfit.items) this.addAccessory(unicorn,id,false,false);
@@ -486,14 +492,20 @@ AFRAME.registerComponent('rainbow-world', {
     f.ranking = shuffled(f.contestants).sort((a,b)=>b.score-a.score);
     const prizes = [30,20,10];
     const place = f.ranking.findIndex(c=>c.player);
-    f.prize = prizes[place]; f.place = place+1;
+    f.prize = prizes[place] || 0; f.place = place+1;
     this.money += f.prize; this.totalCoins += f.prize;
-    const results = f.ranking.map((c,i)=>`${i+1}. ${c.name}: ${prizes[i]} coins (${c.score}/100)`).join(' | ');
+    const results = f.ranking.slice(0,3).map((c,i)=>`${i+1}. ${c.name}: ${prizes[i]} coins (${c.score}/100)`).join(' | ');
+    f.contestants.forEach(c=>c.stage.object3D.visible=false);
+    f.ranking.slice(0,3).forEach((c,i)=>{
+      c.stage.object3D.visible=true;
+      c.stage.object3D.position.set(-18+i*4,0,-10);
+      c.unicorn.object3D.rotation.y=0; c.unicorn.object3D.position.y=0;
+    });
     this.showBoard.setAttribute('sign','text',results);
     this.showTitle.setAttribute('sign','text',`Maya placed ${f.place}! +${f.prize} coins!`);
-    this.showFashionTimer(`Maya: place ${f.place}! +${f.prize} coins`);
+    this.showFashionTimer(`Maya: ${f.place}/25! +${f.prize} coins`);
     const j=f.ranking[place].judging;
-    document.querySelector('#fashion-results').textContent = `${results}. Your look: cute ${j.cute}/40, colors ${j.coordination}/30, theme ${j.theme}/20, harmony ${j.balance}/10, clashes -${j.clashes||0}. Exact ties use a fair draw. Yellow stand: next round.`;
+    document.querySelector('#fashion-results').textContent = `${results}. Maya: ${f.place} of 25, +${f.prize} coins. Your look: cute ${j.cute}/40, colors ${j.coordination}/30, theme ${j.theme}/20, harmony ${j.balance}/10, clashes -${j.clashes||0}. Exact ties use a fair draw. Yellow stand: next round.`;
     this.notice(`Fashion prize: +${f.prize} coins! Place ${f.place}!`);
   },
   updateFashion(now = Date.now()) {
@@ -506,15 +518,18 @@ AFRAME.registerComponent('rainbow-world', {
     }
     if(f.phase === 'show') {
       const elapsed=Math.max(0,now-f.showStarted);
-      const index=Math.min(2,Math.floor(elapsed/6000));
-      this.showFashionTimer(`Fashion show: ${f.contestants[index].name}!`);
+      const index=Math.min(f.contestants.length-1,Math.floor(elapsed/RUNWAY_TURN_MS));
+      this.showFashionTimer(`${index+1}/${f.contestants.length}: ${f.contestants[index].name}!`);
       f.contestants.forEach((c,i)=>{
         const active=i===index;
-        c.stage.object3D.position.z=-10+(active ? Math.sin((elapsed%6000)/6000*Math.PI)*2 : 0);
+        // Only the current walker and next two entrants are rendered on Quest.
+        c.stage.object3D.visible=active || i===index+1 || i===index+2;
+        c.stage.object3D.position.x=active ? -14 : i===index+1 ? -18 : -10;
+        c.stage.object3D.position.z=-10+(active ? Math.sin((elapsed%RUNWAY_TURN_MS)/RUNWAY_TURN_MS*Math.PI)*2 : 0);
         c.unicorn.object3D.rotation.y=active ? Math.sin(elapsed/600)*.6 : 0;
         c.unicorn.object3D.position.y=active ? Math.abs(Math.sin(elapsed/180))*.13 : 0;
       });
-      if(elapsed>=18000) this.finishFashionShow();
+      if(elapsed>=f.duration) this.finishFashionShow();
     }
   },
   tick(time) {
