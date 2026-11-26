@@ -24,6 +24,7 @@ function entity() {
     setAttribute(key,...args) { this.attrs[key] = args.length===1 ? args[0] : {...this.attrs[key],[args[0]]:args[1]}; },
     appendChild(el) { this.children.push(el); el.parent = this; },
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(child=>child!==this); },
+    querySelectorAll() { return this.children.flatMap(child=>[...(child.attrs.color ? [child] : []),...child.querySelectorAll()]); },
     addEventListener(){}, removeEventListener(){}, cloneNode(){return entity();}
   };
 }
@@ -41,7 +42,11 @@ function setup() {
   };
   rig.sceneEl = scene;
   class Geometry { setAttribute(){} computeVertexNormals(){} }
+  let seed=12345;
+  const math=Object.create(Math);
+  math.random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
   const context = {
+    Math:math,
     AFRAME:{THREE:{Vector3, BufferGeometry:Geometry, Float32BufferAttribute:class{}, Mesh:class{}, MeshStandardMaterial:class{}, MathUtils:{clamp:(v,a,b)=>Math.max(a,Math.min(b,v))}}, registerComponent:(name,def)=>components[name]=def},
     document:{hidden:false, createElement:entity, querySelector:selector=>({
       '#unicorn-template':{content:{firstElementChild:entity()}}, '#wallet':label, '#vr-wallet':wallet, '#rig':rig,
@@ -49,11 +54,11 @@ function setup() {
     })[selector]},
     window:{addEventListener(){},removeEventListener(){}}
   };
-  vm.runInNewContext(fs.readFileSync('public/game.js','utf8'),context);
+  vm.runInNewContext(fs.readFileSync('public/game.js','utf8')+';globalThis.__judge=judgeOutfit;globalThis.__themes=THEMES;',context);
   const world = Object.assign({el:scene},components['rainbow-world']); world.init();
   scene.components = {'rainbow-world':world};
   const flight = Object.assign({el:rig},components['flight-controls']); flight.init();
-  return {world,flight,rig,wallet,label,timer,timerLabel,results,headOffset,setSession:value=>session=value};
+  return {world,flight,rig,wallet,label,timer,timerLabel,results,headOffset,judge:context.__judge,themes:context.__themes,setSession:value=>session=value};
 }
 
 function mazeRoute(m) {
@@ -163,28 +168,30 @@ test('desktop flight stops on release, stays bounded, and home keeps earnings', 
   assert.equal(rig.object3D.position.lengthSq(),0); assert.equal(world.money,3);
 });
 
-test('all fifteen accessories and potions can be bought, reset, and re-equipped for free', () => {
+test('all 33 accessories and potions can be bought, reset, and re-equipped for free', () => {
   const {world,rig} = setup();
   const items = world.shopItems.filter(item=>item.id!=='reset' && item.id!=='round');
-  assert.equal(items.length,15);
-  world.money=150;
+  assert.equal(items.length,33);
+  world.money=500;
   for (const item of items) {
     rig.object3D.position.copy(item.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
   }
-  const balance = 150-items.reduce((sum,item)=>sum+item.price,0);
-  assert.equal(world.money,balance); assert.equal(world.equipped.size,15);
-  assert.equal(world.accessoryGroups.length,90);
+  const balance = 500-items.reduce((sum,item)=>sum+item.price,0);
+  assert.equal(world.money,balance); assert.equal(world.equipped.size,33);
+  assert.equal(world.accessoryGroups.length,198);
   const reset = world.shopItems.find(item=>item.id==='reset');
   rig.object3D.position.copy(reset.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
-  assert.equal(world.equipped.size,0); assert.equal(world.owned.size,15);
+  assert.equal(world.equipped.size,0); assert.equal(world.owned.size,33);
   assert.equal(world.pet.children.length,0); assert.equal(world.accessoryGroups.length,0);
   assert.equal(world.money,balance);
   world.buyNearby(); assert.equal(world.money,balance);
   for (const item of items) {
-    rig.object3D.position.copy(item.point).add(new Vector3(0,-1.6,0)); world.buyNearby(); world.buyNearby();
+    rig.object3D.position.copy(item.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
   }
-  assert.equal(world.equipped.size,15); assert.equal(world.money,balance);
-  assert.equal(world.pet.children.length,15); assert.equal(world.accessoryGroups.length,90);
+  assert.equal(world.equipped.size,33); assert.equal(world.money,balance);
+  assert.equal(world.pet.children.length,33); assert.equal(world.accessoryGroups.length,198);
+  world.buyNearby(); assert.equal(world.equipped.size,32); assert.equal(world.accessoryGroups.length,192);
+  world.buyNearby(); assert.equal(world.equipped.size,33); assert.equal(world.money,balance);
 });
 
 test('hard maze has a reachable long solution, many dead ends, and fits the flight bounds', () => {
@@ -324,8 +331,8 @@ test('five-minute timer appears in both HUDs and starts a show with decorated ri
   assert.equal(f.phase,'show'); assert.equal(world.maze.active,false);
   assert.equal(f.contestants.length,3);
   assert.equal(f.contestants[1].name,'Cupcake'); assert.equal(f.contestants[2].name,'Starlight');
-  assert.ok(f.contestants[1].unicorn.children.length>=3);
-  assert.ok(f.contestants[2].unicorn.children.length>=5);
+  assert.ok(f.contestants[1].unicorn.children.length>=2);
+  assert.ok(f.contestants[2].unicorn.children.length>=2);
   assert.equal(rig.object3D.position.x,-14); assert.equal(rig.object3D.position.z,-4);
   world.updateFashion(f.showStarted+6000); assert.match(timerLabel.textContent,/Cupcake/);
   world.updateFashion(f.showStarted+12000); assert.match(timerLabel.textContent,/Starlight/);
@@ -340,6 +347,9 @@ for(const [outfit,place,prize] of [
   for(const id of outfit) world.equipped.add(id);
   const f=world.fashion;
   world.updateFashion(f.deadline);
+  // Isolate payout placement; judging fairness and outfit ratings have separate checks.
+  f.contestants[0].score=place===1 ? 100 : place===2 ? 50 : 0;
+  f.contestants[1].score=80; f.contestants[2].score=20;
   world.updateFashion(f.showStarted+18000);
   assert.equal(f.phase,'results'); assert.equal(f.place,place);
   assert.equal(world.money,prize); assert.equal(world.totalCoins,prize);
@@ -353,11 +363,11 @@ for(const [outfit,place,prize] of [
 });
 
 test('show outfits are frozen, and the next-round stand keeps purchases and money', () => {
-  const {world,rig} = setup();
+  const {world,rig,judge} = setup();
   world.money=20; rig.object3D.position.set(-8,0,.1); world.buyNearby();
   const f=world.fashion;
   world.updateFashion(f.deadline);
-  assert.equal(f.contestants[0].score,1);
+  assert.equal(f.contestants[0].score,judge(['crown'],f.theme).score);
   rig.object3D.position.set(-6,0,.1); world.buyNearby(); world.resetUnicorn();
   assert.equal(world.money,15); assert.equal(world.equipped.size,1);
   world.startFashionRound(); assert.equal(f.phase,'show');
@@ -368,4 +378,46 @@ test('show outfits are frozen, and the next-round stand keeps purchases and mone
   assert.equal(f.contestants.length,0); assert.equal(world.money,balance);
   assert.ok(world.owned.has('crown')); assert.ok(world.equipped.has('crown'));
   const deadline=f.deadline; world.buyNearby(); assert.equal(f.deadline,deadline);
+});
+
+test('style rewards cute coordinated looks and theme fit, rather than quantity or price', () => {
+  const {world,judge,themes} = setup();
+  const coordinated=['roseTiara','rosePearls','roseBoots'];
+  const clashing=['crown','wings','glasses'];
+  const all=world.shopItems.filter(item=>!['reset','round'].includes(item.id)).map(item=>item.id);
+  assert.ok(judge(coordinated,themes[0]).score>judge(clashing,themes[0]).score);
+  assert.ok(judge(coordinated,themes[0]).score>judge(all,themes[0]).score);
+  assert.ok(judge(coordinated,themes[0]).score>judge(coordinated,themes[1]).score);
+  assert.equal(judge(coordinated,themes[0]).score,judge([...coordinated].reverse(),themes[0]).score);
+  assert.equal(judge(['bow','bow'],themes[0]).score,judge(['bow'],themes[0]).score);
+  assert.ok(judge(['bow'],themes[0]).score>judge(['crown','wings','glasses'],themes[0]).score);
+  assert.equal(judge([],themes[0]).score,0);
+  assert.ok(judge(['crown','roseTiara'],themes[0]).clashes>0);
+});
+
+test('everyone uses the same judge and tied scores give each unicorn a fair chance', () => {
+  const {world,judge} = setup();
+  world.updateFashion(world.fashion.deadline);
+  const f=world.fashion;
+  for(const c of f.contestants) assert.equal(c.score,judge(c.items,f.theme).score);
+  const wins={Maya:0,Cupcake:0,Starlight:0};
+  // Fixed-seed random generator makes this repeatable while exercising every draw.
+  for(let i=0;i<600;i++) {
+    for(const c of f.contestants) c.score=80;
+    f.phase='show'; f.paid=false; world.finishFashionShow(); wins[f.ranking[0].name]++;
+  }
+  for(const count of Object.values(wins)) assert.ok(count>150 && count<250,JSON.stringify(wins));
+});
+
+test('themes and opponent looks vary over rounds without changing the scoring rules', () => {
+  const {world,judge} = setup();
+  const themes=new Set(),looks=new Set();
+  for(let i=0;i<12;i++) {
+    const f=world.fashion; themes.add(f.theme); world.updateFashion(f.deadline);
+    for(const c of f.contestants.slice(1)) {
+      looks.add(c.items.join(',')); assert.equal(c.score,judge(c.items,f.theme).score);
+    }
+    world.finishFashionShow(); world.startFashionRound();
+  }
+  assert.ok(themes.size>=2); assert.ok(looks.size>=5);
 });

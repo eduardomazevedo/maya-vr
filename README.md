@@ -14,11 +14,19 @@ in another tab. At zero, you move to the audience beside the pink runway for an
 18-second show with your unicorn, Cupcake, and Starlight. If you are in the maze,
 the show takes you out without giving an unfinished-maze reward.
 
-Every equipped accessory or potion bottle earns one style point. Cupcake wears
-three items and Starlight wears five. Maya wins ties. Outfits lock for the show;
+Each round announces a theme: Princess tea party, Pastel fairy garden, or Bows
+and blossoms. All three unicorns use the same toy fashion rubric out of 100:
+cute details (40), matching colors (30), theme fit (20), and matching motifs (10).
+These are averages and proportions of item style tags, not points per item.
+Each extra accessory overlapping the same body area loses 15 points. Neither
+item price nor contestant identity earns points; a simple matching look can
+beat a large clashing outfit. This is a playful preset scoring system.
+
+Cupcake and Starlight draw varied looks from the same catalogue. Exact score
+ties use a shuffled draw with no preference for Maya. Outfits lock for the show;
 shopping and resetting resume after judging. First place wins **30 coins**, second
 **20 coins**, and third **10 coins**, paid once into the spendable wallet. The
-runway board and top display show the results.
+runway board and top display show the results, with a score breakdown on the page.
 
 Cute wearable potions are permanent decorations for this session: Love potion
 ($2), Cloud potion ($3), and Sunshine potion ($4). Each adds a colorful bottle and
@@ -54,9 +62,14 @@ are kept; the old show contestants are cleared. Refreshing restarts the entire g
   bow: $3; sunglasses: $4; party hat: $6; rainbow saddle: $8; necklace: $7;
   glitter boots: $9; flower crown: $12; superhero cape: $11; headphones: $8;
   rainbow tail bow: $4; Love potion: $2; Cloud potion: $3; Sunshine potion: $4.
-  Explore all six rows, including the free reset and next-round stands.
+  There are **33 items**, including 18 extra rose, lilac, and peach variants:
+  tiaras, bows, fairy wings, flower crowns, pearls, glitter boots, tail ribbons,
+  a picnic saddle, a princess cape, and two more potions. Prices appear on stands.
+  Explore all twelve rows, including the free reset and next-round stands.
   Purchases appear on Maya's
   shop unicorn and all five rainbow unicorns. Purchases cannot overdraw your wallet.
+  Press A / B on an equipped item to take it off without a refund; owned items
+  can always be re-equipped for free. This lets you edit a coordinated outfit.
 - Reset unicorn: use the green FREE reset stand in the shop's last row with the
   same A / B control. It removes all worn accessories, keeping your money and
   purchases. Return to any owned accessory's stand to equip it again for free.
@@ -124,4 +137,5 @@ physical controller behavior still need a browser/headset check.
 
 Fashion checks cover the five-minute countdown in both displays, automatic show
 entry, decorated opponents, all three rankings and prizes, preventing duplicate
-payouts, locked show outfits, spending the winnings, and starting the next round.
+payouts, locked show outfits, spending the winnings, starting the next round,
+coordination and theme scoring, equal judging, varied rival outfits, and fair ties.

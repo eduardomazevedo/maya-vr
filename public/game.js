@@ -1,6 +1,62 @@
 /* All art is built locally; no models, fonts, or controller downloads. */
 const T = AFRAME.THREE;
 
+// Game fashion ratings describe the toy's look, never the person playing.
+// [body area, palette, cute-detail motif, cuteness rating out of 10]
+const STYLE = {
+  crown:['head','gold','princess',8], wings:['back','blue','fairy',9], bow:['neck','pink','bows',10],
+  glasses:['face','purple','pop',7], hat:['head','blue','party',7], saddle:['back','rainbow','rainbow',8],
+  necklace:['neck','gold','princess',9], boots:['feet','pink','princess',8], flowers:['head','pink','flowers',10],
+  cape:['back','purple','hero',8], headphones:['face','blue','pop',8], tailbow:['tail','rainbow','bows',9],
+  potionPink:['charm','pink','bows',10], potionBlue:['charm','blue','fairy',9], potionGold:['charm','gold','princess',9]
+};
+const EXTRA_ITEMS = [
+  ['roseTiara','Rose tiara',6,'crown','pink','princess',10],
+  ['lavenderTiara','Lavender tiara',6,'crown','purple','princess',10],
+  ['peachBow','Peach bow',3,'bow','peach','bows',10],
+  ['lilacBow','Lilac bow',3,'bow','purple','bows',10],
+  ['roseWings','Rose fairy wings',9,'wings','pink','fairy',10],
+  ['lilacWings','Lilac fairy wings',9,'wings','purple','fairy',10],
+  ['daisyCrown','Daisy crown',7,'flowers','peach','flowers',10],
+  ['lilacFlowers','Lilac flower crown',7,'flowers','purple','flowers',10],
+  ['rosePearls','Rose pearls',5,'necklace','pink','princess',10],
+  ['lilacPearls','Lilac pearls',5,'necklace','purple','princess',10],
+  ['roseBoots','Rose glitter boots',7,'boots','pink','princess',9],
+  ['lilacBoots','Lilac glitter boots',7,'boots','purple','princess',9],
+  ['roseTail','Rose tail ribbon',3,'tailbow','pink','bows',10],
+  ['lilacTail','Lilac tail ribbon',3,'tailbow','purple','bows',10],
+  ['peachSaddle','Peach picnic saddle',6,'saddle','peach','flowers',9],
+  ['roseCape','Rose princess cape',8,'cape','pink','princess',9],
+  ['lilacPotion','Lilac dream potion',3,'potionBlue','purple','fairy',10],
+  ['peachPotion','Peach blossom potion',3,'potionPink','peach','flowers',10]
+].map(([id,name,price,base,palette,motif,cute])=>({id,name,price,base,palette,motif,cute}));
+for(const item of EXTRA_ITEMS) STYLE[item.id]=[STYLE[item.base][0],item.palette,item.motif,item.cute];
+const PALETTES = {pink:['#ff9fce','#ffe1ef','#ff72ba'], purple:['#c9a3f5','#f0e1ff','#a777de'],
+  peach:['#ffc79e','#fff0d6','#ffe29c']};
+const THEMES = ['Princess tea party','Pastel fairy garden','Bows and blossoms'];
+
+function judgeOutfit(ids, theme) {
+  const items=[...new Set(ids)].map(id=>STYLE[id]).filter(Boolean);
+  if(!items.length) return {score:0,cute:0,coordination:0,theme:0,balance:0};
+  const countBy=index=>items.reduce((all,item)=>(all[item[index]]=(all[item[index]]||0)+1,all),{});
+  const palettes=Object.values(countBy(1)), motifs=Object.values(countBy(2)), slots=Object.values(countBy(0));
+  const cute=Math.round(items.reduce((sum,item)=>sum+item[3],0)/items.length*4);
+  const coordination=Math.round(Math.max(...palettes)/items.length*30);
+  const preferred=theme===THEMES[0] ? ['princess','bows'] : theme===THEMES[1] ? ['fairy','flowers'] : ['bows','flowers'];
+  const themePoints=Math.round(items.filter(item=>preferred.includes(item[2])).length/items.length*20);
+  const balance=Math.round(Math.max(...motifs)/items.length*10);
+  // Overlapping hats, necklaces, etc. clash. Buying more never directly earns points.
+  const clashes=slots.reduce((sum,n)=>sum+Math.max(0,n-1),0)*15;
+  return {score:Math.max(0,Math.min(100,cute+coordination+themePoints+balance-clashes)),
+    cute,coordination,theme:themePoints,balance,clashes};
+}
+
+function shuffled(values, random=Math.random) {
+  const result=[...values];
+  for(let i=result.length-1;i>0;i--) { const j=Math.floor(random()*(i+1)); [result[i],result[j]]=[result[j],result[i]]; }
+  return result;
+}
+
 AFRAME.registerComponent('sign', {
   dependencies: ['geometry', 'material'],
   schema: { text: {type: 'string'}, color: {default: '#6935a0'} },
@@ -220,7 +276,7 @@ AFRAME.registerComponent('rainbow-world', {
     }
   },
   buildShop() {
-    make('a-box', {position: '-6 -.2 6.5', width: 8, height: .3, depth: 20, color: '#ffe3f2'}, this.el);
+    make('a-box', {position: '-6 -.2 16', width: 8, height: .3, depth: 39, color: '#ffe3f2'}, this.el);
     make('a-plane', {position: '-6 3.4 -2', width: 5, height: .625, sign: 'text: UNICORN ACCESSORY SHOP'}, this.el);
     make('a-plane', {position: '-6 2.9 -2', width: 5, height: .625, sign: 'text: A on Quest / B on keyboard. Reset is free!'}, this.el);
     const items = [{id: 'crown', name: 'Golden crown', price: 5},
@@ -232,6 +288,7 @@ AFRAME.registerComponent('rainbow-world', {
       {id: 'headphones', name: 'Music headphones', price: 8}, {id: 'tailbow', name: 'Rainbow tail bow', price: 4},
       {id: 'potionPink', name: 'Love potion', price: 2}, {id: 'potionBlue', name: 'Cloud potion', price: 3},
       {id: 'potionGold', name: 'Sunshine potion', price: 4},
+      ...EXTRA_ITEMS,
       {id: 'reset', name: 'Reset unicorn - FREE', price: 0},
       {id: 'round', name: 'Next fashion round - FREE', price: 0}];
     items.forEach((item, i) => {
@@ -250,10 +307,19 @@ AFRAME.registerComponent('rainbow-world', {
     make('a-plane', {position: '-6 2.5 -3.5', width: 3, height: .375, sign: 'text: Maya\'s unicorn - dress me up!'}, this.el);
   },
   addAccessory(unicorn, id, display = false, track = true) {
+    const variant=EXTRA_ITEMS.find(item=>item.id===id);
+    if(variant) {
+      const group=this.addAccessory(unicorn,variant.base,display,track);
+      const colors=PALETTES[variant.palette];
+      group.querySelectorAll('[color]').forEach((part,i)=>part.setAttribute('color',colors[i%colors.length]));
+      group.accessoryId=id;
+      return group;
+    }
     const offset = {crown: -.9, hat: -1, wings: -.2, bow: -.2, glasses: -.6, saddle: -.1, necklace: -.2, boots: .95,
       flowers: -.85, cape: -.1, headphones: -.7, tailbow: .2,
       potionPink: .2, potionBlue: .2, potionGold: .2};
     const group = make('a-entity', {position: display ? `0 ${offset[id]} 0` : '0 0 0'}, unicorn);
+    group.accessoryId=id;
     if (!display && track) this.accessoryGroups.push(group);
     if (id === 'crown') {
       make('a-torus', {position: '-.65 2.27 0', rotation: '90 0 0', radius: .2, 'radius-tubular': .04, color: '#ffcf42'}, group);
@@ -307,6 +373,7 @@ AFRAME.registerComponent('rainbow-world', {
       make('a-cylinder', {position: '0 .26 0', radius: .075, height: .06, color: '#b67a9f', 'segments-radial': 8}, bottle);
       for(let i=0;i<3;i++) make('a-sphere', {position: `${(i-1)*.15} ${.4+i*.1} 0`, radius: .035, color, 'segments-width': 6, 'segments-height': 4}, bottle);
     }
+    return group;
   },
   resetUnicorn() {
     if (this.fashion?.phase === 'show') { this.notice('The show is on! Reset after the prizes.'); return; }
@@ -328,7 +395,15 @@ AFRAME.registerComponent('rainbow-world', {
     if (this.fashion?.phase === 'show') { this.notice('The show is on! Shop after the prizes.'); return; }
     if (item.id === 'round') { this.startFashionRound(); return; }
     if (item.id === 'reset') { this.resetUnicorn(); return; }
-    if (this.equipped.has(item.id)) { this.notice('Already wearing that!'); return; }
+    if (this.equipped.has(item.id)) {
+      this.accessoryGroups=this.accessoryGroups.filter(group=>{
+        if(group.accessoryId!==item.id) return true;
+        group.remove(); return false;
+      });
+      this.equipped.delete(item.id);
+      item.label.setAttribute('sign','text',`${item.name} - EQUIP FREE`);
+      this.notice(`${item.name} taken off. Re-equip free!`); return;
+    }
     if (!this.owned.has(item.id)) {
       if (this.money < item.price) { this.notice(`Need $${item.price} for ${item.name}`); return; }
       this.money -= item.price; this.owned.add(item.id);
@@ -347,7 +422,7 @@ AFRAME.registerComponent('rainbow-world', {
     this.showBoard = make('a-plane', {position: '-14 3.1 -11', width: 9, height: 1.125,
       sign: 'text: 1st: 30 coins | 2nd: 20 coins | 3rd: 10 coins'}, this.el);
     make('a-plane', {position: '-14 2.3 -11', width: 8, height: 1,
-      sign: 'text: Every worn item = 1 style point. Ties go to Maya!'}, this.el);
+      sign: 'text: Cute details + matching colors + theme. Avoid clashing layers!'}, this.el);
     this.startFashionRound();
   },
   startFashionRound(now = Date.now()) {
@@ -356,9 +431,10 @@ AFRAME.registerComponent('rainbow-world', {
     for(const contestant of f.contestants) contestant.stage.remove();
     f.contestants = []; f.phase = 'decorate'; f.round++; f.deadline = now+300000;
     f.lastText = ''; f.paid = false;
-    this.showTitle.setAttribute('sign','text', 'Five minutes to dress your unicorn!');
+    f.theme=THEMES[Math.floor(Math.random()*THEMES.length)];
+    this.showTitle.setAttribute('sign','text', `Theme: ${f.theme}`);
     this.showBoard.setAttribute('sign','text','1st: 30 coins | 2nd: 20 coins | 3rd: 10 coins');
-    document.querySelector('#fashion-results').textContent = '';
+    document.querySelector('#fashion-results').textContent = `Theme: ${f.theme}. Match cute colors and details! Press A / B on a worn item to take it off.`;
     this.updateFashion(now);
   },
   showFashionTimer(text) {
@@ -377,10 +453,18 @@ AFRAME.registerComponent('rainbow-world', {
     document.querySelector('#rig').object3D.rotation.y += Math.atan2(facing.x,-facing.z);
     this.placeMazeViewer(-14,1.6,-4);
     this.showTitle.setAttribute('sign','text','The unicorn fashion show is starting!');
+    const rivalLooks=[
+      ['roseTiara','rosePearls','roseBoots'], ['lavenderTiara','lilacPearls','lilacBoots'],
+      ['roseWings','flowers','potionPink'], ['lilacWings','lilacFlowers','lilacPotion'],
+      ['peachBow','daisyCrown','peachSaddle','peachPotion'], ['bow','roseTail','potionPink'],
+      ['lilacBow','lilacFlowers','lilacTail'], ['crown','necklace','potionGold'],
+      ['wings','potionBlue'], ['roseTiara','roseCape','rosePearls']
+    ];
+    const looks=shuffled(rivalLooks);
     const outfits = [
       {name:'Maya', player:true, items:[...this.equipped]},
-      {name:'Cupcake', items:['bow','flowers','potionPink']},
-      {name:'Starlight', items:['wings','crown','boots','potionBlue','headphones']}
+      {name:'Cupcake', items:looks[0]},
+      {name:'Starlight', items:looks[1]}
     ];
     outfits.forEach((outfit,i) => {
       const x = -18+i*4;
@@ -388,8 +472,9 @@ AFRAME.registerComponent('rainbow-world', {
       const unicorn = document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
       unicorn.setAttribute('scale','.8 .8 .8'); stage.appendChild(unicorn);
       for(const id of outfit.items) this.addAccessory(unicorn,id,false,false);
-      make('a-plane',{position:'0 2.8 .4',width:3,height:.375,sign:`text: ${outfit.name} - ${outfit.items.length} style points`},stage);
-      f.contestants.push({...outfit,stage,unicorn,x,score:outfit.items.length});
+      const judging=judgeOutfit(outfit.items,f.theme);
+      make('a-plane',{position:'0 2.8 .4',width:3,height:.375,sign:`text: ${outfit.name} - ${judging.score}/100 style`},stage);
+      f.contestants.push({...outfit,stage,unicorn,x,score:judging.score,judging});
     });
     this.notice('Fashion show! Look toward the pink runway.');
   },
@@ -397,16 +482,18 @@ AFRAME.registerComponent('rainbow-world', {
     const f = this.fashion;
     if(f.phase !== 'show' || f.paid) return;
     f.paid = true; f.phase = 'results';
-    f.ranking = [...f.contestants].sort((a,b)=>b.score-a.score || Number(!!b.player)-Number(!!a.player));
+    // Shuffle first: exact ties are a fair draw for every contestant.
+    f.ranking = shuffled(f.contestants).sort((a,b)=>b.score-a.score);
     const prizes = [30,20,10];
     const place = f.ranking.findIndex(c=>c.player);
     f.prize = prizes[place]; f.place = place+1;
     this.money += f.prize; this.totalCoins += f.prize;
-    const results = f.ranking.map((c,i)=>`${i+1}. ${c.name}: ${prizes[i]} coins`).join(' | ');
+    const results = f.ranking.map((c,i)=>`${i+1}. ${c.name}: ${prizes[i]} coins (${c.score}/100)`).join(' | ');
     this.showBoard.setAttribute('sign','text',results);
     this.showTitle.setAttribute('sign','text',`Maya placed ${f.place}! +${f.prize} coins!`);
     this.showFashionTimer(`Maya: place ${f.place}! +${f.prize} coins`);
-    document.querySelector('#fashion-results').textContent = `${results}. Use the yellow Next fashion round stand to play again. Your coins and outfits are kept.`;
+    const j=f.ranking[place].judging;
+    document.querySelector('#fashion-results').textContent = `${results}. Your look: cute ${j.cute}/40, colors ${j.coordination}/30, theme ${j.theme}/20, harmony ${j.balance}/10, clashes -${j.clashes||0}. Exact ties use a fair draw. Yellow stand: next round.`;
     this.notice(`Fashion prize: +${f.prize} coins! Place ${f.place}!`);
   },
   updateFashion(now = Date.now()) {
@@ -414,7 +501,7 @@ AFRAME.registerComponent('rainbow-world', {
     if(!f) return;
     if(f.phase === 'decorate') {
       const seconds=Math.max(0,Math.ceil((f.deadline-now)/1000));
-      this.showFashionTimer(`Dress up! ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`);
+      this.showFashionTimer(`${f.theme} | ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`);
       if(now >= f.deadline) this.beginFashionShow(now);
     }
     if(f.phase === 'show') {
@@ -548,7 +635,7 @@ AFRAME.registerComponent('flight-controls', {
     const p = this.el.object3D.position;
     p.x = T.MathUtils.clamp(p.x, -20, 45);
     p.y = T.MathUtils.clamp(p.y, world?.maze?.active ? -2 : 0, 14);
-    p.z = T.MathUtils.clamp(p.z, -45, 16);
+    p.z = T.MathUtils.clamp(p.z, -45, 40);
     world?.updateMaze();
   },
   remove() {
