@@ -6,7 +6,10 @@
   <title>Maya's Unicorn World</title>
   <style>
     body { margin: 0; font-family: system-ui, sans-serif; background: #b7e6ff; }
-    #welcome { position: fixed; z-index: 2; top: 16px; left: 16px; right: 16px; max-width: 390px; padding: 14px 18px; border-radius: 18px; background: #fffef0ed; color: #49346c; box-shadow: 0 4px 20px #49346c20; }
+    #welcome { position: fixed; z-index: 2; top: 90px; left: 16px; right: 16px; max-width: 390px; max-height: 65vh; overflow: auto; padding: 14px 18px; border-radius: 18px; background: #fffef0ed; color: #49346c; box-shadow: 0 4px 20px #49346c20; }
+    #show-hud { position: fixed; z-index: 3; top: 12px; left: 50%; transform: translateX(-50%); width: min(90vw, 700px); text-align: center; padding: 8px; border-radius: 14px; background: #fff2fbef; color: #713794; pointer-events: none; }
+    #fashion-timer { font-size: 22px; font-weight: bold; }
+    #fashion-results { font-size: 13px; }
     h1 { font-size: 21px; margin: 0 0 6px; }
     p { margin: 5px 0; font-size: 14px; }
     #status { font-size: 12px; }
@@ -16,11 +19,13 @@
   <script src="/game.js"></script>
 </head>
 <body>
+  <div id="show-hud" role="status"><div id="fashion-timer">Dress up! 5:00</div><div id="fashion-results"></div></div>
   <aside id="welcome">
     <h1>Maya's Unicorn World 🦄</h1>
     <p>Fly through coins to earn pretend Maya dollars! Quest: left stick flies where you look; right stick up/down changes height, left/right turns. Left X returns home. Desktop: drag to look, WASD to fly, E/Q up/down, R home. Press the goggles button for VR.</p>
     <p id="wallet">Coins: 0 · Maya money: $0 (pretend)</p>
-    <p>Coins grow back! Entering the HARD Coin Maze starts walking mode. Reach the gold EXIT tile to get 10 coins, then leave through the green gate. The pink shop to your left has 12 accessories and a free reset stand. Press right A (Quest) or B (keyboard) by an item. Reset keeps your purchases!</p>
+    <p>You have 5 minutes to decorate! Then your unicorn joins Cupcake and Starlight on the runway. Every worn accessory or potion earns a style point. Prizes: 1st 30 coins, 2nd 20, 3rd 10!</p>
+    <p>Coins grow back! The maze gives 10 coins at its gold exit tile. The pink shop has 15 decorations, including cute wearable Love, Cloud, and Sunshine potions. Press right A (Quest) or B (keyboard) by a stand. Reset is free. The yellow Next fashion round stand starts another five-minute round after the show.</p>
     <p id="status">Checking VR support…</p>
     <button onclick="document.getElementById('welcome').hidden = true">Hide this note</button>
   </aside>
@@ -64,6 +69,7 @@
     <a-sphere position="2 1.1 -3" radius=".12" color="#b394ef"></a-sphere>
     <a-entity id="rig" flight-controls>
       <a-entity id="head" camera look-controls position="0 1.6 0">
+        <a-plane id="vr-timer" position="0 .48 -1.4" width="1.3" height=".1625" sign="text: Dress up! 5:00; color: #8b318b"></a-plane>
         <a-plane id="vr-wallet" position="0 -.43 -1.25" width="1.05" height=".13125" sign="text: Coins: 0 | Maya money: $0; color: #5b237d" material="depthTest: false" ></a-plane>
       </a-entity>
     </a-entity>

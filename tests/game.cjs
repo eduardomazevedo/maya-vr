@@ -29,7 +29,7 @@ function entity() {
 }
 function setup() {
   const components = {};
-  const wallet = entity(), label = {};
+  const wallet = entity(), label = {}, timer = entity(), timerLabel = {}, results = {};
   const scene = entity(), rig = entity();
   const headOffset = new Vector3(0,1.6,0);
   let session = null;
@@ -44,7 +44,8 @@ function setup() {
   const context = {
     AFRAME:{THREE:{Vector3, BufferGeometry:Geometry, Float32BufferAttribute:class{}, Mesh:class{}, MeshStandardMaterial:class{}, MathUtils:{clamp:(v,a,b)=>Math.max(a,Math.min(b,v))}}, registerComponent:(name,def)=>components[name]=def},
     document:{hidden:false, createElement:entity, querySelector:selector=>({
-      '#unicorn-template':{content:{firstElementChild:entity()}}, '#wallet':label, '#vr-wallet':wallet, '#rig':rig
+      '#unicorn-template':{content:{firstElementChild:entity()}}, '#wallet':label, '#vr-wallet':wallet, '#rig':rig,
+      '#fashion-timer':timerLabel, '#vr-timer':timer, '#fashion-results':results
     })[selector]},
     window:{addEventListener(){},removeEventListener(){}}
   };
@@ -52,7 +53,7 @@ function setup() {
   const world = Object.assign({el:scene},components['rainbow-world']); world.init();
   scene.components = {'rainbow-world':world};
   const flight = Object.assign({el:rig},components['flight-controls']); flight.init();
-  return {world,flight,rig,wallet,label,headOffset,setSession:value=>session=value};
+  return {world,flight,rig,wallet,label,timer,timerLabel,results,headOffset,setSession:value=>session=value};
 }
 
 function mazeRoute(m) {
@@ -162,28 +163,28 @@ test('desktop flight stops on release, stays bounded, and home keeps earnings', 
   assert.equal(rig.object3D.position.lengthSq(),0); assert.equal(world.money,3);
 });
 
-test('all twelve accessories can be bought, reset for free, and re-equipped without paying again', () => {
+test('all fifteen accessories and potions can be bought, reset, and re-equipped for free', () => {
   const {world,rig} = setup();
-  const items = world.shopItems.filter(item=>item.id!=='reset');
-  assert.equal(items.length,12);
-  world.money=100;
+  const items = world.shopItems.filter(item=>item.id!=='reset' && item.id!=='round');
+  assert.equal(items.length,15);
+  world.money=150;
   for (const item of items) {
     rig.object3D.position.copy(item.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
   }
-  const balance = 100-items.reduce((sum,item)=>sum+item.price,0);
-  assert.equal(world.money,balance); assert.equal(world.equipped.size,12);
-  assert.equal(world.accessoryGroups.length,72);
+  const balance = 150-items.reduce((sum,item)=>sum+item.price,0);
+  assert.equal(world.money,balance); assert.equal(world.equipped.size,15);
+  assert.equal(world.accessoryGroups.length,90);
   const reset = world.shopItems.find(item=>item.id==='reset');
   rig.object3D.position.copy(reset.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
-  assert.equal(world.equipped.size,0); assert.equal(world.owned.size,12);
+  assert.equal(world.equipped.size,0); assert.equal(world.owned.size,15);
   assert.equal(world.pet.children.length,0); assert.equal(world.accessoryGroups.length,0);
   assert.equal(world.money,balance);
   world.buyNearby(); assert.equal(world.money,balance);
   for (const item of items) {
     rig.object3D.position.copy(item.point).add(new Vector3(0,-1.6,0)); world.buyNearby(); world.buyNearby();
   }
-  assert.equal(world.equipped.size,12); assert.equal(world.money,balance);
-  assert.equal(world.pet.children.length,12); assert.equal(world.accessoryGroups.length,72);
+  assert.equal(world.equipped.size,15); assert.equal(world.money,balance);
+  assert.equal(world.pet.children.length,15); assert.equal(world.accessoryGroups.length,90);
 });
 
 test('hard maze has a reachable long solution, many dead ends, and fits the flight bounds', () => {
@@ -310,4 +311,61 @@ test('Quest sticks fly, snap once until released, and pause when session loses f
   assert.deepEqual({...rig.object3D.position},before);
   session.visibilityState='visible'; left.gamepad.buttons[4]={pressed:true}; flight.tick(250,50);
   assert.equal(rig.object3D.position.lengthSq(),0);
+});
+
+test('five-minute timer appears in both HUDs and starts a show with decorated rivals at zero', () => {
+  const {world,timer,timerLabel,rig} = setup();
+  const f=world.fashion, start=f.deadline-300000;
+  world.updateFashion(start); assert.match(timerLabel.textContent,/5:00/);
+  world.updateFashion(start+61000); assert.match(timer.attrs.sign.text,/3:59/);
+  world.updateFashion(f.deadline-1); assert.equal(f.phase,'decorate');
+  world.maze.active=true;
+  world.updateFashion(f.deadline);
+  assert.equal(f.phase,'show'); assert.equal(world.maze.active,false);
+  assert.equal(f.contestants.length,3);
+  assert.equal(f.contestants[1].name,'Cupcake'); assert.equal(f.contestants[2].name,'Starlight');
+  assert.ok(f.contestants[1].unicorn.children.length>=3);
+  assert.ok(f.contestants[2].unicorn.children.length>=5);
+  assert.equal(rig.object3D.position.x,-14); assert.equal(rig.object3D.position.z,-4);
+  world.updateFashion(f.showStarted+6000); assert.match(timerLabel.textContent,/Cupcake/);
+  world.updateFashion(f.showStarted+12000); assert.match(timerLabel.textContent,/Starlight/);
+});
+
+for(const [outfit,place,prize] of [
+  [['crown','wings','bow','glasses','potionPink'],1,30],
+  [['bow','potionPink','potionBlue'],2,20],
+  [[],3,10]
+]) test(`fashion show awards ${prize} spendable coins once for place ${place}`, () => {
+  const {world,rig,wallet,results} = setup();
+  for(const id of outfit) world.equipped.add(id);
+  const f=world.fashion;
+  world.updateFashion(f.deadline);
+  world.updateFashion(f.showStarted+18000);
+  assert.equal(f.phase,'results'); assert.equal(f.place,place);
+  assert.equal(world.money,prize); assert.equal(world.totalCoins,prize);
+  assert.match(wallet.attrs.sign.text,new RegExp(`\\$${prize}`));
+  assert.match(results.textContent,/1\..*30 coins.*2\..*20 coins.*3\..*10 coins/);
+  world.finishFashionShow(); world.updateFashion(f.showStarted+60000);
+  assert.equal(world.money,prize);
+  const boots=world.shopItems.find(item=>item.id==='boots');
+  rig.object3D.position.copy(boots.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
+  assert.equal(world.money,prize-9); assert.ok(world.owned.has('boots'));
+});
+
+test('show outfits are frozen, and the next-round stand keeps purchases and money', () => {
+  const {world,rig} = setup();
+  world.money=20; rig.object3D.position.set(-8,0,.1); world.buyNearby();
+  const f=world.fashion;
+  world.updateFashion(f.deadline);
+  assert.equal(f.contestants[0].score,1);
+  rig.object3D.position.set(-6,0,.1); world.buyNearby(); world.resetUnicorn();
+  assert.equal(world.money,15); assert.equal(world.equipped.size,1);
+  world.startFashionRound(); assert.equal(f.phase,'show');
+  world.updateFashion(f.showStarted+18000); const balance=world.money;
+  const stand=world.shopItems.find(item=>item.id==='round');
+  rig.object3D.position.copy(stand.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
+  assert.equal(f.phase,'decorate'); assert.equal(f.round,2);
+  assert.equal(f.contestants.length,0); assert.equal(world.money,balance);
+  assert.ok(world.owned.has('crown')); assert.ok(world.equipped.has('crown'));
+  const deadline=f.deadline; world.buyNearby(); assert.equal(f.deadline,deadline);
 });

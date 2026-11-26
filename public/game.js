@@ -8,10 +8,11 @@ AFRAME.registerComponent('sign', {
     this.canvas = document.createElement('canvas');
     this.canvas.width = 2048; this.canvas.height = 256;
     this.texture = new T.CanvasTexture(this.canvas);
+    const hud = this.el.id === 'vr-wallet' || this.el.id === 'vr-timer';
     this.material = new T.MeshBasicMaterial({map: this.texture, transparent: true,
-      side: T.DoubleSide, depthTest: this.el.id !== 'vr-wallet', depthWrite: false});
+      side: T.DoubleSide, depthTest: !hud, depthWrite: false});
     this.el.getObject3D('mesh').material = this.material;
-    if (this.el.id === 'vr-wallet') this.el.getObject3D('mesh').renderOrder = 1000;
+    if (hud) this.el.getObject3D('mesh').renderOrder = 1000;
   },
   update() {
     const ctx = this.canvas.getContext('2d');
@@ -102,6 +103,7 @@ AFRAME.registerComponent('rainbow-world', {
     }
     this.buildMaze();
     this.buildShop();
+    this.buildFashion();
   },
   notice(text) {
     this.message = text;
@@ -218,7 +220,7 @@ AFRAME.registerComponent('rainbow-world', {
     }
   },
   buildShop() {
-    make('a-box', {position: '-6 -.2 5', width: 8, height: .3, depth: 17, color: '#ffe3f2'}, this.el);
+    make('a-box', {position: '-6 -.2 6.5', width: 8, height: .3, depth: 20, color: '#ffe3f2'}, this.el);
     make('a-plane', {position: '-6 3.4 -2', width: 5, height: .625, sign: 'text: UNICORN ACCESSORY SHOP'}, this.el);
     make('a-plane', {position: '-6 2.9 -2', width: 5, height: .625, sign: 'text: A on Quest / B on keyboard. Reset is free!'}, this.el);
     const items = [{id: 'crown', name: 'Golden crown', price: 5},
@@ -228,12 +230,15 @@ AFRAME.registerComponent('rainbow-world', {
       {id: 'boots', name: 'Glitter boots', price: 9},
       {id: 'flowers', name: 'Flower crown', price: 12}, {id: 'cape', name: 'Superhero cape', price: 11},
       {id: 'headphones', name: 'Music headphones', price: 8}, {id: 'tailbow', name: 'Rainbow tail bow', price: 4},
-      {id: 'reset', name: 'Reset unicorn - FREE', price: 0}];
+      {id: 'potionPink', name: 'Love potion', price: 2}, {id: 'potionBlue', name: 'Cloud potion', price: 3},
+      {id: 'potionGold', name: 'Sunshine potion', price: 4},
+      {id: 'reset', name: 'Reset unicorn - FREE', price: 0},
+      {id: 'round', name: 'Next fashion round - FREE', price: 0}];
     items.forEach((item, i) => {
       const x = -8 + (i % 3) * 2, z = -1 + Math.floor(i / 3) * 3;
       const stand = make('a-entity', {position: `${x} 0 ${z}`}, this.el);
       make('a-cylinder', {position: '0 .5 0', radius: .55, height: 1, color: '#d3b0f2'}, stand);
-      if (item.id === 'reset') make('a-sphere', {position: '0 1.3 0', radius: .28, color: '#95f0ce'}, stand);
+      if (item.id === 'reset' || item.id === 'round') make('a-sphere', {position: '0 1.3 0', radius: .28, color: item.id==='round' ? '#ffe47a' : '#95f0ce'}, stand);
       else this.addAccessory(stand, item.id, true);
       const label = make('a-plane', {position: '0 1.9 .1', width: 1.9, height: .2375,
         sign: `text: ${item.name} - $${item.price}`}, stand);
@@ -244,11 +249,12 @@ AFRAME.registerComponent('rainbow-world', {
     petStage.appendChild(this.pet);
     make('a-plane', {position: '-6 2.5 -3.5', width: 3, height: .375, sign: 'text: Maya\'s unicorn - dress me up!'}, this.el);
   },
-  addAccessory(unicorn, id, display = false) {
+  addAccessory(unicorn, id, display = false, track = true) {
     const offset = {crown: -.9, hat: -1, wings: -.2, bow: -.2, glasses: -.6, saddle: -.1, necklace: -.2, boots: .95,
-      flowers: -.85, cape: -.1, headphones: -.7, tailbow: .2};
+      flowers: -.85, cape: -.1, headphones: -.7, tailbow: .2,
+      potionPink: .2, potionBlue: .2, potionGold: .2};
     const group = make('a-entity', {position: display ? `0 ${offset[id]} 0` : '0 0 0'}, unicorn);
-    if (!display) this.accessoryGroups.push(group);
+    if (!display && track) this.accessoryGroups.push(group);
     if (id === 'crown') {
       make('a-torus', {position: '-.65 2.27 0', rotation: '90 0 0', radius: .2, 'radius-tubular': .04, color: '#ffcf42'}, group);
       for (let i=0;i<3;i++) make('a-cone', {position: `${-.83+i*.17} 2.43 0`, 'radius-bottom': .075, height: .26, color: '#ffcf42'}, group);
@@ -292,14 +298,23 @@ AFRAME.registerComponent('rainbow-world', {
     } else if (id === 'tailbow') {
       for (const side of [-1,1]) make('a-sphere', {position: `.95 1.05 ${side*.18}`, scale: '.18 .15 .22', color: side<0 ? '#ff86c9' : '#87def5', 'segments-width': 10, 'segments-height': 8}, group);
       make('a-sphere', {position: '.95 1.05 0', radius: .12, color: '#ffe47a'}, group);
+    } else if (id.startsWith('potion')) {
+      const index = ['potionPink','potionBlue','potionGold'].indexOf(id);
+      const color = ['#ff69b6','#79dfff','#ffd154'][index];
+      const bottle = make('a-entity', {position: `${-.15+index*.35} 1.12 .45`}, group);
+      make('a-sphere', {radius: .16, color, 'segments-width': 10, 'segments-height': 8}, bottle);
+      make('a-cylinder', {position: '0 .18 0', radius: .065, height: .13, color: '#f5f2ff', 'segments-radial': 8}, bottle);
+      make('a-cylinder', {position: '0 .26 0', radius: .075, height: .06, color: '#b67a9f', 'segments-radial': 8}, bottle);
+      for(let i=0;i<3;i++) make('a-sphere', {position: `${(i-1)*.15} ${.4+i*.1} 0`, radius: .035, color, 'segments-width': 6, 'segments-height': 4}, bottle);
     }
   },
   resetUnicorn() {
+    if (this.fashion?.phase === 'show') { this.notice('The show is on! Reset after the prizes.'); return; }
     for (const group of this.accessoryGroups) group.remove();
     this.accessoryGroups = [];
     this.equipped.clear();
     for (const item of this.shopItems) {
-      if (item.id !== 'reset') item.label.setAttribute('sign', 'text',
+      if (item.id !== 'reset' && item.id !== 'round') item.label.setAttribute('sign', 'text',
         this.owned.has(item.id) ? `${item.name} - EQUIP FREE` : `${item.name} - $${item.price}`);
     }
     this.notice('Unicorn reset! Your purchases are kept.');
@@ -310,6 +325,8 @@ AFRAME.registerComponent('rainbow-world', {
     const item = this.shopItems.filter(item => this.viewer.distanceToSquared(item.point) < 1.4**2)
       .sort((a,b) => this.viewer.distanceToSquared(a.point) - this.viewer.distanceToSquared(b.point))[0];
     if (!item) { this.notice('Visit the pink shop to buy!'); return; }
+    if (this.fashion?.phase === 'show') { this.notice('The show is on! Shop after the prizes.'); return; }
+    if (item.id === 'round') { this.startFashionRound(); return; }
     if (item.id === 'reset') { this.resetUnicorn(); return; }
     if (this.equipped.has(item.id)) { this.notice('Already wearing that!'); return; }
     if (!this.owned.has(item.id)) {
@@ -321,9 +338,102 @@ AFRAME.registerComponent('rainbow-world', {
     item.label.setAttribute('sign', 'text', `${item.name} - EQUIPPED`);
     this.notice(`${item.name} equipped!`);
   },
+  buildFashion() {
+    this.fashion = {phase: 'results', round: 0, contestants: []};
+    make('a-box', {position: '-14 -.15 -10', width: 11, height: .3, depth: 6, color: '#f6bee8'}, this.el);
+    make('a-box', {position: '-14 .02 -8', width: 2, height: .07, depth: 7, color: '#be9aed'}, this.el);
+    this.showTitle = make('a-plane', {position: '-14 4 -11', width: 9, height: 1.125,
+      sign: 'text: MAYA\'S UNICORN FASHION SHOW'}, this.el);
+    this.showBoard = make('a-plane', {position: '-14 3.1 -11', width: 9, height: 1.125,
+      sign: 'text: 1st: 30 coins | 2nd: 20 coins | 3rd: 10 coins'}, this.el);
+    make('a-plane', {position: '-14 2.3 -11', width: 8, height: 1,
+      sign: 'text: Every worn item = 1 style point. Ties go to Maya!'}, this.el);
+    this.startFashionRound();
+  },
+  startFashionRound(now = Date.now()) {
+    const f = this.fashion;
+    if (f.phase !== 'results') { this.notice('This fashion round is already running!'); return; }
+    for(const contestant of f.contestants) contestant.stage.remove();
+    f.contestants = []; f.phase = 'decorate'; f.round++; f.deadline = now+300000;
+    f.lastText = ''; f.paid = false;
+    this.showTitle.setAttribute('sign','text', 'Five minutes to dress your unicorn!');
+    this.showBoard.setAttribute('sign','text','1st: 30 coins | 2nd: 20 coins | 3rd: 10 coins');
+    document.querySelector('#fashion-results').textContent = '';
+    this.updateFashion(now);
+  },
+  showFashionTimer(text) {
+    if (text === this.fashion.lastText) return;
+    this.fashion.lastText = text;
+    document.querySelector('#fashion-timer').textContent = text;
+    document.querySelector('#vr-timer').setAttribute('sign','text',text);
+  },
+  beginFashionShow(now) {
+    const f = this.fashion;
+    if(f.phase !== 'decorate') return;
+    f.phase = 'show'; f.showStarted = now;
+    this.maze.active = false;
+    // Move the viewer to the audience so the automatic show can be seen in VR.
+    const facing = new T.Vector3(); this.el.camera.getWorldDirection(facing);
+    document.querySelector('#rig').object3D.rotation.y += Math.atan2(facing.x,-facing.z);
+    this.placeMazeViewer(-14,1.6,-4);
+    this.showTitle.setAttribute('sign','text','The unicorn fashion show is starting!');
+    const outfits = [
+      {name:'Maya', player:true, items:[...this.equipped]},
+      {name:'Cupcake', items:['bow','flowers','potionPink']},
+      {name:'Starlight', items:['wings','crown','boots','potionBlue','headphones']}
+    ];
+    outfits.forEach((outfit,i) => {
+      const x = -18+i*4;
+      const stage = make('a-entity',{position:`${x} 0 -10`},this.el);
+      const unicorn = document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
+      unicorn.setAttribute('scale','.8 .8 .8'); stage.appendChild(unicorn);
+      for(const id of outfit.items) this.addAccessory(unicorn,id,false,false);
+      make('a-plane',{position:'0 2.8 .4',width:3,height:.375,sign:`text: ${outfit.name} - ${outfit.items.length} style points`},stage);
+      f.contestants.push({...outfit,stage,unicorn,x,score:outfit.items.length});
+    });
+    this.notice('Fashion show! Look toward the pink runway.');
+  },
+  finishFashionShow() {
+    const f = this.fashion;
+    if(f.phase !== 'show' || f.paid) return;
+    f.paid = true; f.phase = 'results';
+    f.ranking = [...f.contestants].sort((a,b)=>b.score-a.score || Number(!!b.player)-Number(!!a.player));
+    const prizes = [30,20,10];
+    const place = f.ranking.findIndex(c=>c.player);
+    f.prize = prizes[place]; f.place = place+1;
+    this.money += f.prize; this.totalCoins += f.prize;
+    const results = f.ranking.map((c,i)=>`${i+1}. ${c.name}: ${prizes[i]} coins`).join(' | ');
+    this.showBoard.setAttribute('sign','text',results);
+    this.showTitle.setAttribute('sign','text',`Maya placed ${f.place}! +${f.prize} coins!`);
+    this.showFashionTimer(`Maya: place ${f.place}! +${f.prize} coins`);
+    document.querySelector('#fashion-results').textContent = `${results}. Use the yellow Next fashion round stand to play again. Your coins and outfits are kept.`;
+    this.notice(`Fashion prize: +${f.prize} coins! Place ${f.place}!`);
+  },
+  updateFashion(now = Date.now()) {
+    const f=this.fashion;
+    if(!f) return;
+    if(f.phase === 'decorate') {
+      const seconds=Math.max(0,Math.ceil((f.deadline-now)/1000));
+      this.showFashionTimer(`Dress up! ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`);
+      if(now >= f.deadline) this.beginFashionShow(now);
+    }
+    if(f.phase === 'show') {
+      const elapsed=Math.max(0,now-f.showStarted);
+      const index=Math.min(2,Math.floor(elapsed/6000));
+      this.showFashionTimer(`Fashion show: ${f.contestants[index].name}!`);
+      f.contestants.forEach((c,i)=>{
+        const active=i===index;
+        c.stage.object3D.position.z=-10+(active ? Math.sin((elapsed%6000)/6000*Math.PI)*2 : 0);
+        c.unicorn.object3D.rotation.y=active ? Math.sin(elapsed/600)*.6 : 0;
+        c.unicorn.object3D.position.y=active ? Math.abs(Math.sin(elapsed/180))*.13 : 0;
+      });
+      if(elapsed>=18000) this.finishFashionShow();
+    }
+  },
   tick(time) {
     const camera = this.el.camera;
     if (!camera || !this.viewer) return;
+    this.updateFashion();
     this.updateMaze();
     camera.getWorldPosition(this.viewer);
     for (const dancer of this.dancers) {

@@ -5,6 +5,30 @@ unicorns dancing on a rainbow, endlessly respawning coins, a coin maze, and an
 accessory shop.
 Everything is served locally after a one-time bundle download.
 
+## Dress-up timer and fashion show
+
+A five-minute timer starts when the scene loads, at the top of the webpage and
+in your VR view. Collect coins, visit the shop, and decorate Maya's unicorn
+before it reaches zero. The timer uses elapsed real time, including time spent
+in another tab. At zero, you move to the audience beside the pink runway for an
+18-second show with your unicorn, Cupcake, and Starlight. If you are in the maze,
+the show takes you out without giving an unfinished-maze reward.
+
+Every equipped accessory or potion bottle earns one style point. Cupcake wears
+three items and Starlight wears five. Maya wins ties. Outfits lock for the show;
+shopping and resetting resume after judging. First place wins **30 coins**, second
+**20 coins**, and third **10 coins**, paid once into the spendable wallet. The
+runway board and top display show the results.
+
+Cute wearable potions are permanent decorations for this session: Love potion
+($2), Cloud potion ($3), and Sunshine potion ($4). Each adds a colorful bottle and
+floating-bubble decoration to your unicorn. They can be reset and re-equipped
+for free like other purchased accessories.
+
+After the show, visit the yellow **Next fashion round** stand (last shop row)
+and use right A / keyboard B to start another five minutes. Money and owned items
+are kept; the old show contestants are cleared. Refreshing restarts the entire game.
+
 ## Playing
 
 - Quest: left thumbstick moves where you look (look up to fly upward).
@@ -29,7 +53,8 @@ Everything is served locally after a one-time bundle download.
   **right A on Quest** or **B on the keyboard** to buy. Crown: $5; wings: $10;
   bow: $3; sunglasses: $4; party hat: $6; rainbow saddle: $8; necklace: $7;
   glitter boots: $9; flower crown: $12; superhero cape: $11; headphones: $8;
-  rainbow tail bow: $4. Explore all five rows, including the free reset stand.
+  rainbow tail bow: $4; Love potion: $2; Cloud potion: $3; Sunshine potion: $4.
+  Explore all six rows, including the free reset and next-round stands.
   Purchases appear on Maya's
   shop unicorn and all five rainbow unicorns. Purchases cannot overdraw your wallet.
 - Reset unicorn: use the green FREE reset stand in the shop's last row with the
@@ -96,3 +121,7 @@ wall blocking, maze solvability and difficulty, shop purchases, accessory reset
 and free re-equipping, flight controls, stopping, bounds,
 returning home, and Quest input handling with simulated inputs. Rendering and
 physical controller behavior still need a browser/headset check.
+
+Fashion checks cover the five-minute countdown in both displays, automatic show
+entry, decorated opponents, all three rankings and prizes, preventing duplicate
+payouts, locked show outfits, spending the winnings, and starting the next round.
