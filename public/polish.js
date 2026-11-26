@@ -54,10 +54,17 @@ AFRAME.registerComponent('world-finish', {
       const gradient=ctx.createLinearGradient(0,0,0,256);
       gradient.addColorStop(0,'#6fa9d7');gradient.addColorStop(.5,'#d8eafa');gradient.addColorStop(1,'#f6decf');
       ctx.fillStyle=gradient;ctx.fillRect(0,0,512,256);
+      const sun=ctx.createRadialGradient(365,74,1,365,74,28);
+      sun.addColorStop(0,'rgba(255,250,225,1)');sun.addColorStop(.18,'rgba(255,245,214,0.85)');sun.addColorStop(1,'rgba(255,239,218,0)');
+      ctx.fillStyle=sun;ctx.fillRect(330,39,70,70);
       this.skyTexture=new T.CanvasTexture(sky);this.skyTexture.colorSpace=T.SRGBColorSpace;
       this.skyGeometry=new T.SphereGeometry(95,32,16);
       this.skyMaterial=new T.MeshBasicMaterial({map:this.skyTexture,side:T.BackSide,fog:false});
       this.el.setObject3D('daylight-sky',new T.Mesh(this.skyGeometry,this.skyMaterial));
+      // Shared reflection lighting makes coats, satin and metal read as materials.
+      const generator=new T.PMREMGenerator(this.el.renderer);
+      this.environment=generator.fromEquirectangular(this.skyTexture);generator.dispose();
+      this.el.object3D.environment=this.environment.texture;
       const grass=document.createElement('canvas');grass.width=256;grass.height=256;
       const g=grass.getContext('2d');g.fillStyle='#b6cba0';g.fillRect(0,0,256,256);
       let seed=17;
@@ -78,6 +85,7 @@ AFRAME.registerComponent('world-finish', {
     this.el.removeEventListener('loaded',this.ready);
     this.el.removeObject3D('daylight-sky');
     this.skyTexture?.dispose();this.skyGeometry?.dispose();this.skyMaterial?.dispose();this.groundTexture?.dispose();
+    if(this.environment) {this.el.object3D.environment=null;this.environment.dispose();}
   }
 });
 

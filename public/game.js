@@ -62,7 +62,16 @@ const THEME_RULES = {
   'Honey Garden': {palettes:['gold'], motifs:['flowers','fairy'], hint:'Honey-gold flowers, wings and potions', color:'#f5df9f'},
   'Mermaid Lagoon': {palettes:['mint','blue'], motifs:['fairy','princess'], hint:'Sea-blue and mint wings, pearls and tiaras', color:'#b6e7e3'},
   'Rose and Mint': {palettes:['pink','mint'], motifs:['bows','flowers'], hint:'Rose and mint bows and flower crowns', color:'#e3eccc'},
-  'Golden Fairy': {palettes:['gold'], motifs:['princess','fairy'], hint:'Golden tiaras, wings and pearls', color:'#f4dda6'}
+  'Golden Fairy': {palettes:['gold'], motifs:['princess','fairy'], hint:'Golden tiaras, wings and pearls', color:'#f4dda6'},
+  'Pink Ballet': {palettes:['pink'], motifs:['bows','princess'], hint:'Pink ribbons, pearls and a delicate tiara', color:'#ef9bc0'},
+  'Orchid Palace': {palettes:['purple'], motifs:['flowers','princess'], hint:'Lilac flower crowns and royal purple pearls', color:'#c191e1'},
+  'Coral Beach': {palettes:['peach','blue'], motifs:['flowers','fairy'], hint:'Peach blossoms with sea-blue fairy wings', color:'#f1b7a0'},
+  'Mint Tea Party': {palettes:['mint'], motifs:['princess','bows'], hint:'Mint tiaras, pearls and matching bows', color:'#8cd4b9'},
+  'Bubblegum Party': {palettes:['pink','blue'], motifs:['bows','party'], hint:'Candy pink and blue bows with a party hat', color:'#f49aca'},
+  'Rainbow Carnival': {palettes:['rainbow'], motifs:['rainbow','bows'], hint:'Rainbow saddles and colorful tail ribbons', color:'#c4b3f2'},
+  'Golden Hour': {palettes:['gold','peach'], motifs:['princess','flowers'], hint:'Warm gold pearls and soft peach flowers', color:'#e5bf78'},
+  'Bluebell Garden': {palettes:['blue','purple'], motifs:['flowers','fairy'], hint:'Blue and lilac blooms, wings and fairy potions', color:'#9eb9ea'},
+  'Rose Gold Ball': {palettes:['pink','gold'], motifs:['princess'], hint:'Rose tiaras, gold crowns and matching pearls', color:'#e5abac'}
 };
 const THEMES = Object.keys(THEME_RULES);
 const RUNWAY_TURN_MS = 4000;
@@ -174,12 +183,6 @@ AFRAME.registerComponent('rainbow-world', {
       const unicorn = document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
       unicorn.setAttribute('scale', '.7 .7 .7');
       stage.appendChild(unicorn);
-      // Low-poly candyfloss puffs around the body and mane.
-      for (let i = 0; i < 9; i++) {
-        const angle = i * Math.PI * 2 / 9;
-        make('a-sphere', {position: `${Math.cos(angle)*.61} ${1.22 + Math.sin(angle)*.28} .12`,
-          radius: .25, 'segments-width': 8, 'segments-height': 6, color: i % 2 ? '#ffd6ef' : '#ffb3e1'}, unicorn);
-      }
       this.dancers.push({el: unicorn, phase: index * 1.3});
     });
     // First coin directly ahead, followed by a trail above the rainbow.
@@ -468,6 +471,7 @@ AFRAME.registerComponent('rainbow-world', {
     }
     f.theme=f.themeQueue.shift();
     const rule=THEME_RULES[f.theme];
+    this.el.components?.['garden-pavilion']?.applyTheme();
     this.runwayBase.setAttribute('color',rule.color);
     this.themeTip.setAttribute('sign','text',rule.hint);
     this.showTitle.setAttribute('sign','text', `Theme: ${f.theme}`);

@@ -459,18 +459,18 @@ for(const place of [4,25]) test(`place ${place} earns no coins and preserves a f
   world.finishFashionShow(); assert.equal(world.money,7);
 });
 
-test('all 21 themes appear before repeating, with no repeat across cycle boundaries', () => {
+test('all 30 themes appear before repeating, with no repeat across cycle boundaries', () => {
   const {world,themes,results} = setup();
-  assert.equal(themes.length,21);
+  assert.equal(themes.length,30);
   const sequence=[];
-  for(let i=0;i<63;i++) {
+  for(let i=0;i<90;i++) {
     const f=world.fashion;
     sequence.push(f.theme);
     assert.ok(results.textContent.includes(f.theme));
     assert.ok(world.themeTip.attrs.sign.text.length>10);
     f.phase='results'; world.startFashionRound();
   }
-  for(let start=0;start<63;start+=21) assert.equal(new Set(sequence.slice(start,start+21)).size,21);
+  for(let start=0;start<90;start+=30) assert.equal(new Set(sequence.slice(start,start+30)).size,30);
   for(let i=1;i<sequence.length;i++) assert.notEqual(sequence[i],sequence[i-1]);
 });
 

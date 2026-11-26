@@ -1,6 +1,6 @@
 # Maya's Unicorn World
 
-A tiny flying VR game for Quest 2: “Maya is the best!”, five pink fluffy
+A flying VR game for Quest 2: “Maya is the best!”, five sculpted pink
 unicorns dancing on a rainbow, endlessly respawning coins, a coin maze, and an
 accessory shop.
 Everything is served locally after a one-time bundle download.
@@ -15,16 +15,18 @@ in another tab. At zero, you move to the audience beside the pink runway for an
 Each gets four seconds on the runway. If you are in the maze,
 the show takes you out without giving an unfinished-maze reward.
 
-Each round announces one of **21 themes**, including Pink Garden, Lilac Dream,
+Each round announces one of **30 themes**, including Pink Garden, Lilac Dream,
 Peach Picnic, Rainbow Party, Golden Royalty, Cloud Castle, Rose Tea Party,
 Glitter Pop Star, Moonlight Magic, Sunset Blossom, Butterfly Ball, and Candy
 Ribbon, plus Princess tea party, Pastel fairy garden, Bows and blossoms,
 Mint Meadow, Sky Blue Ball, Honey Garden, Mermaid Lagoon, Rose and Mint,
-and Golden Fairy.
+Golden Fairy, Pink Ballet, Orchid Palace, Coral Beach, Mint Tea Party,
+Bubblegum Party, Rainbow Carnival, Golden Hour, Bluebell Garden, and Rose Gold Ball.
 Themes come from a shuffled deck: see every theme once before any repeat, with
 no immediate repeat at the boundary between decks. Refreshing begins a new deck.
 The top display and runway show the theme, and the page and runway give a
-specific color-and-style hint. The runway floor changes color with the theme.
+specific color-and-style hint. The runway floor, pavilion flowers, and pleated
+fabric panels change color with the theme.
 
 All 25 unicorns use the same toy fashion rubric out of 100:
 cute details (20), matching colors (20), theme fit (50), and matching motifs (10).
@@ -144,7 +146,7 @@ Actual immersive VR must be checked in the headset.
 - Certificate expired: delete `.certs/` and restart (certificates last 30 days).
 - Port busy: run `PORT=8444 npm run dev`.
 
-The server exposes only the HTML page, game/polish scripts, and A-Frame bundle; it does not serve
+The server exposes only the HTML page, game/graphics scripts, and A-Frame bundle; it does not serve
 project files or certificate keys. Stop it with Ctrl+C.
 
 ## Checks
@@ -164,10 +166,19 @@ announced palette/motif scoring, and matching shop items for every theme.
 
 ## Visuals and Quest performance
 
-The scene uses warm directional and hemisphere light, filmic tone mapping,
-procedural daylight and grass textures, a metallic horn, eye highlights, and
-soft contact shadows. No remote images, models, or global installs are needed.
-These are lightweight visual improvements to the existing toy models.
+The unicorns use a new sculpted horse model with a continuous tapered body,
+curved neck, elongated muzzle, shaped knees and hocks, flat-bottomed hooves,
+reflective eyes, a spiral horn, and individual curved mane and tail locks.
+The old balloon-shaped model and candyfloss spheres have been removed. A fine
+procedural coat texture adds surface detail. Static parts are merged into
+eleven material batches, and all contestants share the model's geometry and
+materials. Purchased accessories still attach in the same places.
+
+The outdoor runway has a stone-and-gold pavilion, pleated fabric, and flower
+beds that recolor with each round. Warm light, filmic tone mapping, a daylight
+reflection environment, procedural grass, and soft contact shadows add depth.
+These are more detailed stylized 3D models; they are not photographic scans.
+No remote images, models, or global installs are needed.
 
 Quest 2 supports up to 120 Hz, not 125. On VR entry the app requests the highest
 browser-advertised rate at or below 120 Hz, falling back if a request is rejected.
@@ -184,7 +195,13 @@ at a time. Sign textures use a quarter of their former pixels, and repeated
 primitive models use fewer segments. Contact shadows avoid dynamic shadow maps.
 
 After updating from an older version, **restart `npm run dev`** so that the server
-recognizes the new `/polish.js` route, then refresh the Quest page.
+recognizes the new `/realism.js` and `/polish.js` routes, then refresh the Quest page.
 
 Frame-rate API and FPS-readout behavior are covered by simulated tests. Visual
 appearance, real device performance, and thermal behavior require a Quest check.
+
+Geometry checks validate outward-facing profile triangles, finite model data,
+model bounds, shared resources, and pavilion colors. When the pinned A-Frame
+bundle is available, these build the real meshes using its bundled Three.js
+engine without starting a browser. Those engine checks skip until the first
+`npm run dev` download; pure geometry and game logic tests still run offline.
