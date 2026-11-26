@@ -33,7 +33,24 @@ const EXTRA_ITEMS = [
 for(const item of EXTRA_ITEMS) STYLE[item.id]=[STYLE[item.base][0],item.palette,item.motif,item.cute];
 const PALETTES = {pink:['#ff9fce','#ffe1ef','#ff72ba'], purple:['#c9a3f5','#f0e1ff','#a777de'],
   peach:['#ffc79e','#fff0d6','#ffe29c']};
-const THEMES = ['Princess tea party','Pastel fairy garden','Bows and blossoms'];
+const THEME_RULES = {
+  'Princess tea party': {palettes:['pink','gold','purple'], motifs:['princess','bows'], hint:'Pink, gold or lilac with princess details and bows', color:'#f6bee8'},
+  'Pastel fairy garden': {palettes:['pink','purple','blue'], motifs:['fairy','flowers'], hint:'Pastel wings, flowers and fairy potions', color:'#c8e8d4'},
+  'Bows and blossoms': {palettes:['pink','peach','purple'], motifs:['bows','flowers'], hint:'Match soft colors with bows and flowers', color:'#f9cfdf'},
+  'Pink Garden': {palettes:['pink'], motifs:['flowers','bows'], hint:'Pink flowers and rosy bows', color:'#ffc4e1'},
+  'Lilac Dream': {palettes:['purple'], motifs:['fairy','princess'], hint:'Lilac wings, tiaras and dreamy potions', color:'#d7c3f6'},
+  'Peach Picnic': {palettes:['peach'], motifs:['flowers','bows'], hint:'Peach bows, daisies and picnic saddles', color:'#ffddbc'},
+  'Rainbow Party': {palettes:['rainbow','blue','pink'], motifs:['rainbow','party'], hint:'Rainbow ribbons, colorful saddles and party hats', color:'#d3e6ff'},
+  'Golden Royalty': {palettes:['gold'], motifs:['princess'], hint:'Golden crowns, pearls and sunshine potions', color:'#ffe7a0'},
+  'Cloud Castle': {palettes:['blue'], motifs:['fairy','princess'], hint:'Cloud-blue wings and magical royal details', color:'#c3edff'},
+  'Rose Tea Party': {palettes:['pink'], motifs:['princess','flowers'], hint:'Rose tiaras, pink pearls and flower crowns', color:'#ffc9d7'},
+  'Glitter Pop Star': {palettes:['pink','purple'], motifs:['pop','princess'], hint:'Pink or lilac sparkle with glasses and pearls', color:'#e6c4fa'},
+  'Moonlight Magic': {palettes:['purple','blue'], motifs:['fairy','princess'], hint:'Blue and lilac wings, tiaras and dream potions', color:'#c9c9f9'},
+  'Sunset Blossom': {palettes:['peach','gold'], motifs:['flowers','princess'], hint:'Peach flowers and warm golden details', color:'#ffcfb1'},
+  'Butterfly Ball': {palettes:['pink','purple','blue'], motifs:['fairy','bows'], hint:'Fairy wings with matching bows and potions', color:'#eed0ff'},
+  'Candy Ribbon': {palettes:['pink','peach','rainbow'], motifs:['bows','rainbow'], hint:'Candy-colored bows, ribbons and rainbow saddles', color:'#ffdae7'}
+};
+const THEMES = Object.keys(THEME_RULES);
 const RUNWAY_TURN_MS = 4000;
 const RIVAL_NAMES = ['Cupcake','Starlight','Peaches','Luna','Blossom','Twinkle',
   'Rosie','Buttercup','Marshmallow','Daisy','Pearl','Poppy','Glitter','Bluebell',
@@ -47,8 +64,9 @@ function judgeOutfit(ids, theme) {
   const palettes=Object.values(countBy(1)), motifs=Object.values(countBy(2)), slots=Object.values(countBy(0));
   const cute=Math.round(items.reduce((sum,item)=>sum+item[3],0)/items.length*4);
   const coordination=Math.round(Math.max(...palettes)/items.length*30);
-  const preferred=theme===THEMES[0] ? ['princess','bows'] : theme===THEMES[1] ? ['fairy','flowers'] : ['bows','flowers'];
-  const themePoints=Math.round(items.filter(item=>preferred.includes(item[2])).length/items.length*20);
+  const rule=THEME_RULES[theme] || THEME_RULES[THEMES[0]];
+  const themePoints=Math.round(items.reduce((sum,item)=>sum+
+    (rule.palettes.includes(item[1]) ? 10 : 0)+(rule.motifs.includes(item[2]) ? 10 : 0),0)/items.length);
   const balance=Math.round(Math.max(...motifs)/items.length*10);
   // Overlapping hats, necklaces, etc. clash. Buying more never directly earns points.
   const clashes=slots.reduce((sum,n)=>sum+Math.max(0,n-1),0)*15;
@@ -420,13 +438,13 @@ AFRAME.registerComponent('rainbow-world', {
   },
   buildFashion() {
     this.fashion = {phase: 'results', round: 0, contestants: []};
-    make('a-box', {position: '-14 -.15 -10', width: 11, height: .3, depth: 6, color: '#f6bee8'}, this.el);
+    this.runwayBase=make('a-box', {position: '-14 -.15 -10', width: 11, height: .3, depth: 6, color: '#f6bee8'}, this.el);
     make('a-box', {position: '-14 .02 -8', width: 2, height: .07, depth: 7, color: '#be9aed'}, this.el);
     this.showTitle = make('a-plane', {position: '-14 4 -11', width: 9, height: 1.125,
       sign: 'text: MAYA\'S UNICORN FASHION SHOW'}, this.el);
     this.showBoard = make('a-plane', {position: '-14 3.1 -11', width: 9, height: 1.125,
       sign: 'text: 1st: 30 coins | 2nd: 20 coins | 3rd: 10 coins'}, this.el);
-    make('a-plane', {position: '-14 2.3 -11', width: 8, height: 1,
+    this.themeTip=make('a-plane', {position: '-14 2.3 -11', width: 8, height: 1,
       sign: 'text: Cute details + matching colors + theme. Avoid clashing layers!'}, this.el);
     this.startFashionRound();
   },
@@ -436,10 +454,18 @@ AFRAME.registerComponent('rainbow-world', {
     for(const contestant of f.contestants) contestant.stage.remove();
     f.contestants = []; f.phase = 'decorate'; f.round++; f.deadline = now+300000;
     f.lastText = ''; f.paid = false;
-    f.theme=THEMES[Math.floor(Math.random()*THEMES.length)];
+    if(!f.themeQueue?.length) {
+      f.themeQueue=shuffled(THEMES);
+      // Avoid an immediate repeat when starting another full cycle.
+      if(f.themeQueue[0]===f.theme) [f.themeQueue[0],f.themeQueue[1]]=[f.themeQueue[1],f.themeQueue[0]];
+    }
+    f.theme=f.themeQueue.shift();
+    const rule=THEME_RULES[f.theme];
+    this.runwayBase.setAttribute('color',rule.color);
+    this.themeTip.setAttribute('sign','text',rule.hint);
     this.showTitle.setAttribute('sign','text', `Theme: ${f.theme}`);
     this.showBoard.setAttribute('sign','text','1st: 30 coins | 2nd: 20 coins | 3rd: 10 coins');
-    document.querySelector('#fashion-results').textContent = `Theme: ${f.theme}. Match cute colors and details! Press A / B on a worn item to take it off.`;
+    document.querySelector('#fashion-results').textContent = `${f.theme}: ${rule.hint}. Press A / B on a worn item to take it off.`;
     this.updateFashion(now);
   },
   showFashionTimer(text) {

@@ -458,3 +458,31 @@ for(const place of [4,25]) test(`place ${place} earns no coins and preserves a f
   assert.ok(!results.textContent.includes('undefined'));
   world.finishFashionShow(); assert.equal(world.money,7);
 });
+
+test('all 15 themes appear before repeating, with no repeat across cycle boundaries', () => {
+  const {world,themes,results} = setup();
+  assert.equal(themes.length,15);
+  const sequence=[];
+  for(let i=0;i<45;i++) {
+    const f=world.fashion;
+    sequence.push(f.theme);
+    assert.ok(results.textContent.includes(f.theme));
+    assert.ok(world.themeTip.attrs.sign.text.length>10);
+    f.phase='results'; world.startFashionRound();
+  }
+  for(let start=0;start<45;start+=15) assert.equal(new Set(sequence.slice(start,start+15)).size,15);
+  for(let i=1;i<sequence.length;i++) assert.notEqual(sequence[i],sequence[i-1]);
+});
+
+test('theme judging follows the announced palette and motifs, with suitable items for every theme', () => {
+  const {world,judge,themes} = setup();
+  assert.ok(judge(['flowers'],'Pink Garden').theme>judge(['lilacFlowers'],'Pink Garden').theme);
+  assert.ok(judge(['lilacWings'],'Lilac Dream').theme>judge(['roseWings'],'Lilac Dream').theme);
+  assert.ok(judge(['daisyCrown'],'Peach Picnic').theme>judge(['flowers'],'Peach Picnic').theme);
+  const ids=world.shopItems.filter(item=>!['round','reset'].includes(item.id)).map(item=>item.id);
+  for(const theme of themes) {
+    const scores=ids.map(id=>judge([id],theme).theme);
+    assert.ok(scores.includes(20),`${theme} needs a matching item`);
+    assert.ok(Math.min(...scores)<20,`${theme} must distinguish looks`);
+  }
+});

@@ -15,10 +15,21 @@ in another tab. At zero, you move to the audience beside the pink runway for an
 Each gets four seconds on the runway. If you are in the maze,
 the show takes you out without giving an unfinished-maze reward.
 
-Each round announces a theme: Princess tea party, Pastel fairy garden, or Bows
-and blossoms. All 25 unicorns use the same toy fashion rubric out of 100:
+Each round announces one of **15 themes**, including Pink Garden, Lilac Dream,
+Peach Picnic, Rainbow Party, Golden Royalty, Cloud Castle, Rose Tea Party,
+Glitter Pop Star, Moonlight Magic, Sunset Blossom, Butterfly Ball, and Candy
+Ribbon, plus Princess tea party, Pastel fairy garden, and Bows and blossoms.
+Themes come from a shuffled deck: see every theme once before any repeat, with
+no immediate repeat at the boundary between decks. Refreshing begins a new deck.
+The top display and runway show the theme, and the page and runway give a
+specific color-and-style hint. The runway floor changes color with the theme.
+
+All 25 unicorns use the same toy fashion rubric out of 100:
 cute details (40), matching colors (30), theme fit (20), and matching motifs (10).
 These are averages and proportions of item style tags, not points per item.
+Theme fit gives up to 10 points for the requested colors and 10 for the requested
+motifs. Pink Garden, for example, favors pink flowers and bows; Lilac Dream
+favors purple fairy and princess details. Every theme has matching shop items.
 Each extra accessory overlapping the same body area loses 15 points. Neither
 item price nor contestant identity earns points; a simple matching look can
 beat a large clashing outfit. This is a playful preset scoring system.
@@ -143,3 +154,5 @@ Fashion checks cover the five-minute countdown in both displays, automatic show
 entry, decorated opponents, all three rankings and prizes, preventing duplicate
 payouts, locked show outfits, spending the winnings, starting the next round,
 coordination and theme scoring, equal judging, varied rival outfits, and fair ties.
+Theme checks verify complete non-repeating cycles, no consecutive duplicates,
+announced palette/motif scoring, and matching shop items for every theme.
