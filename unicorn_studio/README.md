@@ -2,10 +2,10 @@
 
 This folder is a standalone Blender work area. It does not change the game.
 
-The first pass is a horse-proportioned blockout with a warm coat, sculptural
-spiral horn, and separate rainbow locks for the mane, forelock, and tail. Open
-`unicorn_blockout.blend` in Blender to inspect and edit the model. `preview.png`
-is the current camera render.
+The current pass has a continuous horse body, a longer tapered equine head,
+textured chestnut coat, sculptural spiral horn, and layered rainbow mane and
+tail. Open `unicorn_blockout.blend` in Blender to inspect and edit the model;
+`preview.png` is the current side render.
 
 To regenerate the scene and render with Blender:
 
@@ -13,5 +13,5 @@ To regenerate the scene and render with Blender:
 blender --background --python build_unicorn.py
 ```
 
-This is intentionally a first silhouette pass. We can shape the head, joints,
-pose, and hair together from the render before adding finer anatomy and shaders.
+The body and face are still being refined, and the hair needs more natural
+volume and variation. The build script is the editable source for each pass.
