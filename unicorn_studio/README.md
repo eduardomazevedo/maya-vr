@@ -5,7 +5,9 @@ This folder is a standalone Blender work area. It does not change the game.
 The current pass has a continuous horse body, a longer tapered equine head,
 textured chestnut coat, sculptural spiral horn, and layered rainbow mane and
 tail. Open `unicorn_blockout.blend` in Blender to inspect and edit the model;
-`preview.png` is the current side render.
+`preview.png` is the current side render. Open `index.html` in a browser to
+switch between the side and three-quarter renders. This is a render gallery;
+orbiting and editing the model are available in Blender.
 
 To regenerate the scene and render with Blender:
 
@@ -13,5 +15,11 @@ To regenerate the scene and render with Blender:
 blender --background --python build_unicorn.py
 ```
 
-The body and face are still being refined, and the hair needs more natural
-volume and variation. The build script is the editable source for each pass.
+The latest anatomy pass includes a leaner barrel, defined leg segments and
+hocks, an offset stance, a fuller muzzle, flat-soled hooves, and hundreds of
+individual tapered rainbow hair fibers. The coat bump is reduced so it no
+longer resembles pebbled leather. Both camera views render during generation.
+
+The face, anatomical transitions, and hair grooming still need refinement.
+The build script regenerates the entire scene: edits made directly in Blender
+should be saved under a separate filename before running it again.

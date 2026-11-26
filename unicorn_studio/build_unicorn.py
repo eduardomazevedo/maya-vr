@@ -1,14 +1,14 @@
 """Generate a first editable unicorn blockout and render in Blender."""
 import bpy
 import math
+import random
 from mathutils import Vector
 from pathlib import Path
 
 OUT = Path(__file__).parent
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
-for datablocks in (bpy.data.materials, bpy.data.curves, bpy.data.meshes, bpy.data.cameras, bpy.data.lights):
-    pass
+bpy.context.preferences.filepaths.save_version = 0
 
 def principled(name, color, roughness=.55, metallic=0.0, subsurface=0.0):
     mat=bpy.data.materials.new(name); mat.diffuse_color=(*color,1); mat.use_nodes=True
@@ -33,7 +33,7 @@ for mat in [coat,muzzle]:
     bs=mat.node_tree.nodes.get('Principled BSDF')
     noise=mat.node_tree.nodes.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=145
     noise.inputs['Detail'].default_value=2
-    bump=mat.node_tree.nodes.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.12;bump.inputs['Distance'].default_value=.018
+    bump=mat.node_tree.nodes.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.045;bump.inputs['Distance'].default_value=.004
     mat.node_tree.links.new(noise.outputs['Fac'],bump.inputs['Height'])
     mat.node_tree.links.new(bump.outputs['Normal'],bs.inputs['Normal'])
 
@@ -94,7 +94,7 @@ def horse_head_mesh():
     sections=[
         (-.98,2.72,.075,.13),(-.985,2.62,.13,.17),(-1.02,2.51,.17,.185),
         (-1.08,2.40,.165,.17),(-1.16,2.28,.145,.15),(-1.26,2.17,.12,.135),
-        (-1.37,2.08,.095,.13),(-1.47,2.035,.075,.13),(-1.52,2.025,.045,.115)]
+        (-1.37,2.08,.13,.16),(-1.47,2.035,.12,.165),(-1.55,2.025,.085,.14)]
     verts=[];faces=[];sides=32
     for i,(x,z,rad,width) in enumerate(sections):
         prev=sections[max(0,i-1)];nxt=sections[min(len(sections)-1,i+1)]
@@ -119,9 +119,9 @@ def horse_head_mesh():
 skin=[]
 def skin_uv(*args,**kwargs):
     o=uv(*args,**kwargs);skin.append(o);return o
-skin_uv('Barrel',(.15,0,1.48),(.94,.39,.51),coat)
-skin_uv('Chest',(-.48,0,1.46),(.48,.4,.56),coat)
-skin_uv('Rump',(.78,0,1.53),(.48,.4,.54),coat)
+skin_uv('Barrel',(.15,0,1.48),(.94,.34,.40),coat)
+skin_uv('Chest',(-.48,0,1.46),(.38,.34,.45),coat)
+skin_uv('Rump',(.78,0,1.53),(.41,.35,.44),coat)
 neck=skin_uv('Neck',(-.72,0,1.98),(.31,.31,.72),coat);neck.rotation_euler[1]=-.42
 skin_uv('Throat',(-.88,0,2.05),(.25,.27,.46),coat).rotation_euler[1]=-.32
 skin.append(horse_head_mesh())
@@ -130,24 +130,27 @@ for s in (-1,1):
     uv('Eye socket',(-1.075,s*.172,2.49),(.065,.025,.075),muzzle,32,20)
     uv('Eye',(-1.09,s*.194,2.495),(.038,.018,.05),eyemat,32,20)
     uv('Eye shine',(-1.105,s*.211,2.513),(.012,.007,.015),white,20,12)
-    uv('Nostril',(-1.49,s*.108,2.055),(.034,.019,.021),eyemat,24,16)
+    uv('Nostril',(-1.48,s*.145,2.085),(.043,.025,.026),eyemat,24,16)
     ear=skin_uv('Ear',(-.91,s*.15,2.87),(.078,.065,.21),coat,32,20);ear.rotation_euler[1]=-.16
     uv('Inner ear',(-.91,s*.204,2.89),(.036,.012,.13),muzzle,24,16).rotation_euler[1]=-.16
 
-# Four articulated-looking legs with tapered cannon bones and compact hooves.
-legs=[(-.48,-.24,1.25),(-.48,.24,1.25),(.72,-.24,1.31),(.72,.24,1.31)]
-for i,(x,y,z) in enumerate(legs):
+# Offset stance exposes all four legs; hind limbs follow stifle, hock, and pastern.
+for i,(x,y) in enumerate([(-.55,-.25),(-.4,.25),(.74,-.25),(.9,.25)]):
     front=i<2
-    shoulder=skin_uv('Leg muscle', (x,y,z-.17),(.17,.145,.34),coat);shoulder.rotation_euler[1]=-.08 if front else .08
-    knee_z=.67 if front else .72
-    for part in capsule('Cannon bone',(x+(.02 if front else -.03),y,z-.38),(x+(.05 if front else -.07),y,knee_z),.072,coat,.055):skin.append(part)
-    for part in capsule('Fetlock',(x+(.05 if front else -.07),y,knee_z),(x+(.05 if front else -.07),y,.19),.06,coat,.05):skin.append(part)
-    bpy.ops.mesh.primitive_cube_add(size=1,location=(x+.015,y,.105))
-    hoof=bpy.context.object;hoof.name='Hoof';hoof.dimensions=(.235,.205,.19);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-    hoof.rotation_euler[1]=-.10
-    hoof.data.materials.append(hoofmat)
-    bevel=hoof.modifiers.new('Rounded hoof wall','BEVEL');bevel.width=.045;bevel.segments=4
-    hoof.modifiers.new('Weighted hoof corners','WEIGHTED_NORMAL')
+    if front:
+        joints=[(x,y,1.48),(x+.04,y,1.03),(x+.015,y,.64),(x+.025,y,.26),(x-.025,y,.14)]
+        radii=[.135,.10,.075,.062,.065]
+    else:
+        joints=[(x,y,1.48),(x-.22,y,1.02),(x+.10,y,.68),(x+.025,y,.26),(x-.025,y,.14)]
+        radii=[.19,.125,.085,.065,.065]
+    skin_uv('Shoulder' if front else 'Haunch',joints[0],(.20,.15,.31) if front else (.26,.19,.31),coat)
+    for j in range(4):
+        for part in capsule(('Foreleg' if front else 'Hindleg')+' segment',joints[j],joints[j+1],radii[j],coat,radii[j+1]):skin.append(part)
+    # Truncated hoof with a broad flat sole and narrower coronet.
+    bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=1,radius2=.78,depth=.16,location=(x-.04,y,.085))
+    hoof=bpy.context.object;hoof.name='Hoof wall';hoof.scale=(.115,.10,1);hoof.data.materials.append(hoofmat)
+    bevel=hoof.modifiers.new('Soft hoof edge','BEVEL');bevel.width=.018;bevel.segments=3
+    for poly in hoof.data.polygons:poly.use_smooth=True
 
 # Fuse the coat surfaces, then smooth the voxel boundary to remove the toy-like seams.
 bpy.ops.object.select_all(action='DESELECT')
@@ -172,24 +175,38 @@ for i in range(120):
     p=base+vec*t+u*math.cos(angle)*radius+v*math.sin(angle)*radius;pts.append(tuple(p))
 lock('Horn spiral',pts,.009,hornmat)
 
-# A sculpted dark foundation gives the hair one flowing mass rather than noodle-like locks.
-mane_path=[(-1.04,0,2.72),(-.88,0,2.74),(-.68,0,2.51),(-.43,0,2.22),(-.24,0,2.04)]
-tail_path=[(1.08,0,1.78),(1.34,0,1.71),(1.58,0,1.45),(1.82,0,1.16),(2.02,0,1.00)]
-hair_ribbon('Mane foundation',mane_path,.32,dark_hair,depth=-.39)
-hair_ribbon('Tail foundation',tail_path,.25,dark_hair,depth=-.08)
-hair_ribbon('Swept forelock',[(-1.2,0,2.72),(-1.02,0,2.87),(-.9,0,2.73),(-.98,0,2.55)],.25,dark_hair,depth=-.39)
-for i,mat in enumerate(rainbow):
-    lane=(i-3)*.043
-    mane_var=[(x+.012*math.sin(i+j*1.7),y,z+.009*math.cos(i*.8+j*1.45)) for j,(x,y,z) in enumerate(mane_path)]
-    forelock_path=[(-1.2,0,2.72),(-1.02,0,2.87),(-.9,0,2.73),(-.98,0,2.55)]
-    fore_var=[(x+.009*math.sin(i+j*1.9),y,z+.008*math.cos(i+j*1.25)) for j,(x,y,z) in enumerate(forelock_path)]
-    tail_var=[(x+.016*math.sin(i+j*1.35),y,z+.014*math.cos(i*.9+j*1.2)) for j,(x,y,z) in enumerate(tail_path)]
-    hair_ribbon('Mane color lock %02d'%i,mane_var,.026,mat,lane=lane,depth=-.405)
-    hair_ribbon('Forelock color lock %02d'%i,fore_var,.022,mat,lane=lane*.8,depth=-.415)
-    hair_ribbon('Tail color lock %02d'%i,tail_var,.024,mat,lane=lane*.8,depth=-.105)
-    # Fine flyaways lift off the broad locks and keep the silhouette hair-like.
-    lock('Mane flyaway %02d'%i,[(-.95,-.34,2.66),(-.7,-.35,2.49),(-.45,-.34,2.22),(-.25,-.32,2.02)],.006,mat)
-    lock('Tail flyaway %02d'%i,[(1.2,-.14,1.76),(1.48,-.18,1.54),(1.73,-.2,1.25),(2.03,-.2,.96)],.006,mat)
+# Dense individually tapered hair fibers, with varied length, curl and color.
+# Colors spread across the visible width and through multiple depth layers.
+rng=random.Random(27)
+def groom(name, paths, count):
+    for i in range(count):
+        u=i/(count-1)
+        color=rainbow[min(6,int(u*7))]
+        spread=(u-.5)
+        layer=rng.uniform(-.055,.045)
+        length=rng.uniform(.88,1.12)
+        phase=rng.uniform(0,math.tau)
+        points=[]
+        for j,(x,y,z) in enumerate(paths):
+            t=j/(len(paths)-1)
+            drift=.009*math.sin(phase+t*7)*t
+            if name=='Mane':
+                points.append((x+spread*.28*t+drift,y+layer,z+(length-1)*t+spread*.11))
+            elif name=='Forelock':
+                points.append((x+spread*.12,y+layer,z+spread*.16+(length-1)*t))
+            else:
+                points.append((x+spread*.10*t+drift,y+layer+spread*.17*t,z+spread*.25*t+(length-1)*t))
+        fiber=lock(name+' fiber %03d'%i,points,rng.uniform(.002,.004),color)
+        fiber.data.bevel_resolution=2
+        for j,bp in enumerate(fiber.data.splines[0].bezier_points):
+            bp.radius=max(.015,(1-j/(len(points)-1))**.65)
+
+groom('Mane',[(-.95,-.02,2.75),(-.82,-.20,2.66),(-.69,-.29,2.45),(-.49,-.31,2.19),(-.29,-.30,2.00)],280)
+groom('Forelock',[(-1.02,-.01,2.76),(-1.15,-.12,2.73),(-1.22,-.17,2.60),(-1.21,-.19,2.45)],130)
+groom('Tail',[(1.08,0,1.72),(1.29,-.02,1.61),(1.47,-.02,1.30),(1.55,-.03,.97),(1.68,-.04,.65)],360)
+# Fine mouth crease follows the lower muzzle on each side.
+for side in (-1,1):
+    lock('Mouth crease',[(-1.56,side*.085,1.985),(-1.49,side*.125,1.975),(-1.41,side*.123,2.005)],.005,muzzle)
 
 # Floor, studio light, camera and transparent-free simple backdrop.
 groundmat=principled('Warm studio floor',(.16,.19,.15),.82)
@@ -200,8 +217,8 @@ world.node_tree.nodes['Background'].inputs['Strength'].default_value=.35
 def area(name,loc,power,size,color):
     bpy.ops.object.light_add(type='AREA',location=loc);o=bpy.context.object;o.name=name;o.data.energy=power;o.data.shape='DISK';o.data.size=size;o.data.color=color;o.rotation_euler=(Vector((0,0,1.6))-o.location).to_track_quat('-Z','Y').to_euler()
 area('Large warm key',(-3,-4,6),650,4.0,(1,.82,.65));area('Cool fill',(1,4,4),480,3.5,(.62,.76,1));area('Hair rim',(2,-2,3.5),550,2.5,(1,.45,.22))
-bpy.ops.object.camera_add(location=(-.05,-8.6,2.75));cam=bpy.context.object;cam.name='Portrait camera';cam.rotation_euler=(Vector((0,0,1.68))-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.type='ORTHO';cam.data.ortho_scale=4.35;bpy.context.scene.camera=cam
-scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=32
+bpy.ops.object.camera_add(location=(-.05,-8.6,2.75));cam=bpy.context.object;cam.name='Portrait camera';cam.rotation_euler=(Vector((0,0,1.68))-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.type='ORTHO';cam.data.ortho_scale=4.6;bpy.context.scene.camera=cam
+scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=48;scene.cycles.use_denoising=True
 scene.render.resolution_x=1100;scene.render.resolution_y=850;scene.render.resolution_percentage=100
 scene.view_settings.view_transform='AgX'
 scene.render.image_settings.file_format='PNG';scene.render.filepath=str(OUT/'preview.png')
@@ -210,4 +227,10 @@ scene.camera.data.lens=50
 bpy.ops.object.select_all(action='DESELECT')
 bpy.data.objects['Continuous horse anatomy'].select_set(True);bpy.context.view_layer.objects.active=bpy.data.objects['Continuous horse anatomy']
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'unicorn_blockout.blend'))
+bpy.ops.render.render(write_still=True)
+
+# A second camera makes stance, muzzle width, and hair volume reviewable.
+cam.location=(-4.7,-7.5,3.0)
+cam.rotation_euler=(Vector((0,0,1.65))-cam.location).to_track_quat('-Z','Y').to_euler()
+scene.render.filepath=str(OUT/'preview_three_quarter.png')
 bpy.ops.render.render(write_still=True)

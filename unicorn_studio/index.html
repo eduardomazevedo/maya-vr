@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unicorn studio · Anatomy study</title>
+<style>
+  :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#151b1b;color:#e7e9e5}
+  body{max-width:1200px;margin:0 auto;padding:24px}
+  h1{font-size:24px;margin:0 0 8px}p{color:#b8c4bd;line-height:1.6}
+  nav{display:flex;gap:10px;margin:20px 0}
+  button,a{color:inherit;background:#2b3835;border:1px solid #52645b;padding:10px 16px;border-radius:8px;font:inherit;cursor:pointer;text-decoration:none}
+  button[aria-pressed=true]{background:#d4e8d9;color:#1a2921}
+  img{display:block;width:100%;border-radius:12px;background:#202626}
+  footer{margin-top:18px}
+</style>
+<h1>Unicorn studio</h1>
+<p>Anatomy study · chestnut coat and rainbow hair. Switch views to inspect the silhouette and stance.</p>
+<nav aria-label="Render angle">
+  <button aria-pressed="true" data-src="preview.png">Side view</button>
+  <button aria-pressed="false" data-src="preview_three_quarter.png">Three-quarter view</button>
+</nav>
+<img id="render" src="preview.png" alt="Side render of the unicorn model">
+<footer><a href="unicorn_blockout.blend">Download Blender scene</a></footer>
+<script>
+  document.querySelectorAll('button').forEach(button=>button.onclick=()=>{
+    document.querySelectorAll('button').forEach(other=>other.setAttribute('aria-pressed',String(other===button)));
+    const render=document.querySelector('#render');render.src=button.dataset.src;render.alt=button.textContent+' of the unicorn model';
+  });
+</script>
+</html>
