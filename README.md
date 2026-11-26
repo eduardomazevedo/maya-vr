@@ -17,9 +17,12 @@ Everything is served locally after a one-time bundle download.
   Refresh the page to restart; money and accessories last for this play session
   and have no real-world value. Returning home keeps your money and accessories.
 - Hard Coin Maze: a 21-by-21 labyrinth with 12 dead ends and a 160-step solution.
-  Fly to the green START tile to the right of spawn. Inside the maze,
-  movement stays at corridor height and walls block your path. Reach the gold
-  EXIT tile, then go through the green doorway to the outside to earn 10 coins.
+  Fly to the green START tile to the right of spawn. Entering any part of the
+  maze (even from above) places you at START and enables walking mode. Inside,
+  movement stays at corridor height and walls block your path, including physical
+  headset movement through walls. Reach the gold EXIT tile to immediately earn
+  10 spendable coins. The wallet confirms the prize. Then go through the green
+  doorway to resume flying. Standing on the finish tile cannot award twice.
   The maze remains 21 by 21. You can replay by returning to START. X / R leaves
   an unfinished maze without a reward.
 - Shop: fly left of spawn to the pink stands. Stand near an accessory and press

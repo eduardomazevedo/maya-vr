@@ -158,7 +158,7 @@ AFRAME.registerComponent('rainbow-world', {
     make('a-box', {position: `${m.exit.x} -.18 ${m.exitGate.z+.5}`, width: 3.2, height: .3, depth: 4, color: '#a5efc9'}, this.el);
     for (const side of [-1,1]) make('a-box', {position: `${m.exit.x+side*.74} 1.3 ${m.exitGate.z}`, width: .12, height: 2.6, depth: .2, color: '#5bdf99'}, this.el);
     make('a-box', {position: `${m.exit.x} 2.65 ${m.exitGate.z}`, width: 1.6, height: .2, depth: .2, color: '#5bdf99'}, this.el);
-    make('a-plane', {position: `${m.exit.x} 3.1 ${m.exitGate.z}`, rotation: '0 180 0', width: 3, height: .375, sign: 'text: EXIT - GO THROUGH! +10 coins'}, this.el);
+    make('a-plane', {position: `${m.exit.x} 3.1 ${m.exitGate.z}`, rotation: '0 180 0', width: 3, height: .375, sign: 'text: EXIT - Gold tile gives 10 coins!'}, this.el);
     make('a-plane', {position: '12 3 -1.8', width: 6, height: .75, sign: 'text: Lots of dead ends! No flying. X / R to leave.'}, this.el);
   },
   mazeAllows(x, z) {
@@ -171,6 +171,51 @@ AFRAME.registerComponent('rainbow-world', {
       if (!exitPassage && m.rows[r]?.[c] !== '.') return false;
     }
     return true;
+  },
+  placeMazeViewer(x, y, z) {
+    const rig = document.querySelector('#rig').object3D;
+    this.el.camera.getWorldPosition(this.viewer);
+    rig.position.add(new T.Vector3(x-this.viewer.x, y-this.viewer.y, z-this.viewer.z));
+    rig.updateMatrixWorld(true);
+    this.viewer.set(x,y,z);
+  },
+  updateMaze() {
+    const m = this.maze;
+    if (!m || !this.el.camera) return;
+    this.el.camera.getWorldPosition(this.viewer);
+    const v = this.viewer;
+    // Catch every entrance, including flying in high or skipping the small start tile.
+    const inside = v.x > m.x-m.size/2 && v.x < m.x+(m.rows[0].length-.5)*m.size &&
+      v.z < m.z+m.size/2 && v.z > m.z-(m.rows.length-.5)*m.size;
+    const entrance = Math.abs(v.x-m.x) < .75 && v.z > m.z-.8 && v.z < m.z+2.4;
+    if (!m.active && (inside || entrance)) {
+      m.active = true; m.rewarded = false;
+      this.placeMazeViewer(m.x,1.6,m.z);
+      m.last = new T.Vector3(m.x,1.6,m.z);
+      this.notice('Maze started! Walking only. Find EXIT for 10 coins.');
+    }
+    if (!m.active) return;
+    // Validate the entire move, including physical headset movement, against walls.
+    // This also catches landing inside a wall or crossing one between frames.
+    const last = m.last;
+    const dx=v.x-last.x, dz=v.z-last.z;
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.12));
+    let blocked=false;
+    for(let i=1;i<=steps;i++) {
+      if(!this.mazeAllows(last.x+dx*i/steps,last.z+dz*i/steps)) { blocked=true; break; }
+    }
+    if (blocked) this.placeMazeViewer(last.x,1.6,last.z);
+    else this.placeMazeViewer(v.x,1.6,v.z);
+    m.last.copy(this.viewer);
+    // Award on the broad, visible gold finish pad, rather than a tiny hidden trigger.
+    if (!m.rewarded && Math.abs(v.x-m.exit.x) < .62 && Math.abs(v.z-m.exit.z) < .62) {
+      m.rewarded = true; this.money += 10; this.totalCoins += 10;
+      this.notice('MAZE WON! +10 coins added to your wallet!');
+    }
+    // Stay in walking mode until through the doorway, so the reward cannot unlock a shortcut.
+    if (m.rewarded && Math.abs(v.x-m.exitGate.x) < .62 && v.z > m.exitGate.z-.1) {
+      m.active = false;
+    }
   },
   buildShop() {
     make('a-box', {position: '-6 -.2 5', width: 8, height: .3, depth: 17, color: '#ffe3f2'}, this.el);
@@ -279,6 +324,7 @@ AFRAME.registerComponent('rainbow-world', {
   tick(time) {
     const camera = this.el.camera;
     if (!camera || !this.viewer) return;
+    this.updateMaze();
     camera.getWorldPosition(this.viewer);
     for (const dancer of this.dancers) {
       const beat = time / 120 + dancer.phase;
@@ -302,15 +348,6 @@ AFRAME.registerComponent('rainbow-world', {
         this.money++; this.totalCoins++;
         this.notice('+1 coin!');
       }
-    }
-    const m = this.maze;
-    if (!m.active && Math.hypot(this.viewer.x-m.x, this.viewer.z-m.z) < .55 && this.viewer.y < 2.5) {
-      m.active = true;
-      this.notice('Maze started! Find the gold exit.');
-    }
-    if (m.active && Math.abs(this.viewer.x-m.exitGate.x) < .55 && this.viewer.z > m.exitGate.z+.25) {
-      m.active = false; this.money += 10; this.totalCoins += 10;
-      this.notice('Maze complete! +10 coins!');
     }
   }
 });
@@ -369,6 +406,7 @@ AFRAME.registerComponent('flight-controls', {
       if (world?.maze) world.maze.active = false;
       return;
     }
+    world?.updateMaze();
     if (Math.abs(turn) > .65 && !this.snapped) {
       // Turn around the viewer, preserving their current physical position.
       const before = new T.Vector3(); scene.camera.getWorldPosition(before);
@@ -380,6 +418,9 @@ AFRAME.registerComponent('flight-controls', {
     }
     if (Math.abs(turn) < .3) this.snapped = false;
     scene.camera.getWorldDirection(this.forward);
+    if (world?.maze?.active) {
+      this.forward.y = 0; this.forward.normalize(); y = 0;
+    }
     this.right.crossVectors(this.forward, this.up).normalize();
     this.move.copy(this.forward).multiplyScalar(z).addScaledVector(this.right, x).addScaledVector(this.up, y);
     if (this.move.lengthSq() > 1) this.move.normalize();
@@ -396,8 +437,9 @@ AFRAME.registerComponent('flight-controls', {
     // Keep flight in a compact play area; releasing the controls stops immediately.
     const p = this.el.object3D.position;
     p.x = T.MathUtils.clamp(p.x, -20, 45);
-    p.y = T.MathUtils.clamp(p.y, 0, 14);
+    p.y = T.MathUtils.clamp(p.y, world?.maze?.active ? -2 : 0, 14);
     p.z = T.MathUtils.clamp(p.z, -45, 16);
+    world?.updateMaze();
   },
   remove() {
     window.removeEventListener('keydown', this.keydown);
