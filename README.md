@@ -230,6 +230,18 @@ Cupcake, Starlight, Minty, and Sunny live next door. Approach a neighbor and pre
 A / B to cycle through their conversations. Their lines appear on a nearby board
 and in your wallet display. Conversations are scripted and do not award coins.
 
+Visit **HOME DECOR**, to the right of the neighborhood at X=18–24, Z=8–14.
+Each stand uses right A / keyboard B. Wall paint, roof paint, and bed covers are
+free: cycle through Rose, Lilac, Mint, Sky, Honey, and Pearl independently.
+Beds include a frame, mattress, pillow, and headboard.
+
+Buy bookshelves ($6), a sofa ($8), rug ($3), lamp ($4), potted flowers ($2), or
+tea table ($5). Purchases place furniture inside Maya's home. Use the same
+stand again to put a piece away, then again to replace it free. Stands show
+whether each piece is placed or owned. House expansions keep your colors and
+furnishings. All home customization lasts for the current play session and
+resets on refresh, like coins and accessories.
+
 Shows first begin 25 minutes after loading and then every 25 minutes from the
 previous show's start. The five-minute post-show intermission is included in
 that interval. Shopping, home upgrades, and conversations pause during the show.

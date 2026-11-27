@@ -557,3 +557,41 @@ test('fashion show start times are 25 minutes apart including intermission', () 
   world.updateFashion(first+1499999);assert.equal(f.phase,'decorate');
   world.updateFashion(first+1500000);assert.equal(f.phase,'show');
 });
+
+test('wall, roof, and bed colors cycle free and survive house expansion', () => {
+  const {world,rig}=setup();
+  for(const id of ['wall','roof','bed']) {
+    const action=world.neighborhoodActions.find(a=>a.kind==='decor' && a.item.id===id);
+    rig.object3D.position.copy(action.point).add(new Vector3(0,-1.6,0));
+    for(let i=0;i<6;i++) world.buyNearby();
+    assert.equal(world.homeStyle[id],0);assert.equal(world.money,0);
+    world.buyNearby();assert.equal(world.homeStyle[id],1);
+  }
+  world.money=20;rig.object3D.position.set(2.8,0,8);world.buyNearby();
+  assert.equal(world.homeLevel,1);
+  for(const id of ['wall','roof','bed']) assert.equal(world.homeStyle[id],1);
+});
+
+test('home furniture purchases cannot overdraw and owned pieces can be put away and replaced free', () => {
+  const {world,rig}=setup();
+  const pieces=world.neighborhoodActions.filter(a=>a.kind==='decor' && !a.item.free);
+  for(const action of pieces) {
+    rig.object3D.position.copy(action.point).add(new Vector3(0,-1.6,0));
+    world.money=action.item.price-1;world.buyNearby();
+    assert.equal(world.money,action.item.price-1);assert.ok(!world.ownedFurniture.has(action.item.id));
+    world.money=action.item.price;world.buyNearby();
+    assert.equal(world.money,0);assert.ok(world.placedFurniture.has(action.item.id));
+    assert.ok(world.home.children.some(c=>c.attrs['data-furniture']===action.item.id));
+    world.buyNearby();assert.ok(!world.placedFurniture.has(action.item.id));
+    assert.ok(!world.home.children.some(c=>c.attrs['data-furniture']===action.item.id));
+    world.buyNearby();assert.ok(world.placedFurniture.has(action.item.id));assert.equal(world.money,0);
+  }
+  world.money=10;rig.object3D.position.set(2.8,0,8);world.buyNearby();
+  assert.equal(world.placedFurniture.size,6);assert.equal(world.ownedFurniture.size,6);
+  const f=world.fashion;world.updateFashion(f.deadline);
+  const paint=world.neighborhoodActions.find(a=>a.kind==='decor'&&a.item.id==='wall');
+  rig.object3D.position.copy(paint.point).add(new Vector3(0,-1.6,0));world.buyNearby();
+  assert.equal(world.homeStyle.wall,0);
+  world.updateFashion(f.showStarted+f.duration);world.updateFashion(f.intermissionEnds);
+  assert.equal(world.placedFurniture.size,6);assert.equal(world.ownedFurniture.size,6);
+});

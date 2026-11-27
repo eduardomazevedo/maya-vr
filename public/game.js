@@ -201,6 +201,18 @@ AFRAME.registerComponent('rainbow-world', {
     this.homeCosts = [10, 25, 50, 100];
     this.homeNames = ['Little cottage', 'Cozy home', 'Garden villa', 'Grand manor', 'Rainbow palace'];
     this.neighborhoodActions = [];
+    this.homeColors = [
+      {name:'Rose',wall:'#e2b8d0',roof:'#a586b6'},
+      {name:'Lilac',wall:'#c4b7e4',roof:'#7c74a8'},
+      {name:'Mint',wall:'#acd6bf',roof:'#648e81'},
+      {name:'Sky',wall:'#aed4e8',roof:'#638eaf'},
+      {name:'Honey',wall:'#ecd79f',roof:'#a88058'},
+      {name:'Pearl',wall:'#eee6da',roof:'#ac8e9e'}
+    ];
+    this.homeStyle = {wall:0,roof:0,bed:0};
+    this.ownedFurniture = new Set();
+    this.placedFurniture = new Set();
+    this.homeDecorItems = [];
     make('a-plane', {position:'0 3 -2.5',width:5,height:.625,
       sign:'text: Your house & unicorn friends are behind spawn!'},this.el);
     this.homeLabel = make('a-plane', {position:'0 4.6 9.8',rotation:'0 180 0',width:6,height:.75,
@@ -211,6 +223,7 @@ AFRAME.registerComponent('rainbow-world', {
       sign:'text: Bigger house: $10 | A / B'},upgrade);
     this.neighborhoodActions.push({kind:'home',point:new T.Vector3(2.8,1.6,8)});
     this.drawHome();
+    this.buildHomeDecor();
     const neighbors=[
       {name:'Cupcake',x:-10,z:12,color:'#e6afc9',lines:[
         'Welcome to our neighborhood! Your little cottage is next door.',
@@ -243,7 +256,7 @@ AFRAME.registerComponent('rainbow-world', {
     this.conversation=make('a-plane',{position:'0 3.8 7.8',rotation:'0 180 0',width:9,height:1.125,
       sign:'text: Welcome home! Use A / B near a friend to chat.'},this.el);
   },
-  makeHouse(x,z,width,height,depth,color) {
+  makeHouse(x,z,width,height,depth,color,roofColor='#a586b6',bedColor='#fff0d6') {
     // Open front and visible doorway make the home easy to fly into and explore.
     const house=make('a-entity',{position:`${x} 0 ${z}`},this.el);
     make('a-box',{position:'0 -.1 0',width:width+.5,height:.2,depth:depth+.5,color:'#e6d5ba'},house);
@@ -258,30 +271,115 @@ AFRAME.registerComponent('rainbow-world', {
     }
     make('a-box',{position:`0 ${height-.25} ${-depth/2}`,width:1.8,height:.5,depth:.16,color},house);
     make('a-cone',{position:`0 ${height+.6} 0`,height:1.5,'radius-bottom':Math.max(width,depth)*.76,
-      'radius-top':0,'segments-radial':4,rotation:'0 45 0',color:'#a586b6'},house);
+      'radius-top':0,'segments-radial':4,rotation:'0 45 0',color:roofColor},house);
     make('a-box',{position:`${width*.3} .35 ${depth*.2}`,width:1.5,height:.5,depth:1.8,color:'#d8acd0'},house);
-    make('a-box',{position:`${width*.3} .65 ${depth*.2}`,width:1.4,height:.12,depth:1.7,color:'#fff0d6'},house);
+    make('a-box',{position:`${width*.3} .65 ${depth*.2}`,width:1.4,height:.12,depth:1.7,color:bedColor},house);
+    make('a-box',{position:`${width*.3} .78 ${depth*.2+.55}`,width:1.1,height:.18,depth:.45,color:'#fff7ed'},house);
+    make('a-box',{position:`${width*.3} .64 ${depth*.2+.98}`,width:1.5,height:.8,depth:.12,color:'#b58575'},house);
     return house;
   },
   drawHome() {
     this.home?.remove();
     const level=this.homeLevel,width=4+level*1.2,depth=4+level;
-    this.home=this.makeHouse(0,10+depth/2,width,2.7+level*.4,depth,'#e2b8d0');
+    const colors=this.homeColors;
+    this.home=this.makeHouse(0,10+depth/2,width,2.7+level*.4,depth,
+      colors[this.homeStyle.wall].wall,colors[this.homeStyle.roof].roof,colors[this.homeStyle.bed].wall);
+    this.drawFurniture(width,depth);
     // Each expansion adds a visible tower, so growth is recognizable from outside.
     for(let i=0;i<level;i++) {
       const x=(i%2?1:-1)*(width/2-.45),z=1+Math.floor(i/2)*1.5;
-      make('a-cylinder',{position:`${x} ${2+i*.25} ${z}`,radius:.6,height:4+i*.5,color:'#c8b4df'},this.home);
-      make('a-cone',{position:`${x} ${4.5+i*.5} ${z}`,radius:.85,'radius-bottom':.85,height:1.2,color:'#d1ab64'},this.home);
+      make('a-cylinder',{position:`${x} ${2+i*.25} ${z}`,radius:.6,height:4+i*.5,color:colors[this.homeStyle.wall].wall},this.home);
+      make('a-cone',{position:`${x} ${4.5+i*.5} ${z}`,'radius-bottom':.85,height:1.2,color:colors[this.homeStyle.roof].roof},this.home);
     }
     this.homeLabel.setAttribute('sign','text',`Maya's ${this.homeNames[level]} | Level ${level+1}/5`);
     this.homeLabel.setAttribute('position',`0 ${4.6+level*.4} 9.0`);
     this.homeUpgradeLabel.setAttribute('sign','text',level<4 ? `Bigger house: $${this.homeCosts[level]} | A / B` : 'Rainbow palace complete!');
   },
+  buildHomeDecor() {
+    make('a-plane',{position:'21 3.2 5.5',rotation:'0 180 0',width:8,height:1,
+      sign:'text: HOME DECOR | A / B: buy once, place or put away free'},this.el);
+    const choices=[
+      {id:'wall',name:'Wall paint',free:true}, {id:'roof',name:'Roof paint',free:true},
+      {id:'bed',name:'Bed covers',free:true}, {id:'shelves',name:'Bookshelves',price:6},
+      {id:'sofa',name:'Cozy sofa',price:8}, {id:'rug',name:'Round rug',price:3},
+      {id:'lamp',name:'Bedside lamp',price:4}, {id:'plant',name:'Potted flowers',price:2},
+      {id:'table',name:'Tea table',price:5}
+    ];
+    choices.forEach((item,i)=>{
+      const x=18+(i%3)*3.2,z=8+Math.floor(i/3)*3.2;
+      const stand=make('a-entity',{position:`${x} 0 ${z}`},this.el);
+      make('a-cylinder',{radius:.5,height:.5,color:item.free?'#abd4c0':'#d6bfde'},stand);
+      make('a-sphere',{position:'0 .85 0',radius:.22,color:this.homeColors[i%6].wall},stand);
+      item.label=make('a-plane',{position:'0 1.55 0',rotation:'0 180 0',width:3,height:.375,sign:'text: Home decor'},stand);
+      this.homeDecorItems.push(item);
+      this.neighborhoodActions.push({kind:'decor',item,point:new T.Vector3(x,1.6,z)});
+    });
+    this.updateHomeDecorLabels();
+  },
+  updateHomeDecorLabels() {
+    for(const item of this.homeDecorItems) {
+      const state=item.free ? `${this.homeColors[this.homeStyle[item.id]].name} - change FREE`
+        : this.placedFurniture.has(item.id) ? 'PLACED - put away FREE'
+        : this.ownedFurniture.has(item.id) ? 'Place FREE' : `$${item.price}`;
+      item.label.setAttribute('sign','text',`${item.name}: ${state}`);
+    }
+  },
+  decorateHome(item) {
+    if(item.free) {
+      this.homeStyle[item.id]=(this.homeStyle[item.id]+1)%this.homeColors.length;
+      this.notice(`${item.name}: ${this.homeColors[this.homeStyle[item.id]].name}!`);
+    } else {
+      if(!this.ownedFurniture.has(item.id)) {
+        if(this.money<item.price) {this.notice(`Need $${item.price} for ${item.name}.`);return;}
+        this.money-=item.price;this.ownedFurniture.add(item.id);
+      }
+      if(this.placedFurniture.has(item.id)) {this.placedFurniture.delete(item.id);this.notice(`${item.name} put away. Place it again free!`);}
+      else {this.placedFurniture.add(item.id);this.notice(`${item.name} placed in your house!`);}
+    }
+    this.drawHome();this.updateHomeDecorLabels();
+  },
+  drawFurniture(width,depth) {
+    const box=(position,w,h,d,color,parent=this.home)=>make('a-box',{position,width:w,height:h,depth:d,color},parent);
+    for(const id of this.placedFurniture) {
+      const group=make('a-entity',{'data-furniture':id},this.home);
+      if(id==='shelves') {
+        group.setAttribute('position',`-.65 0 ${depth/2-.27}`);
+        for(const x of [-.85,.85]) box(`${x} 1.1 0`,.1,2.2,.4,'#aa8064',group);
+        for(const y of [.15,.8,1.45,2.1]) box(`0 ${y} 0`,1.8,.1,.45,'#c6a17d',group);
+        for(let i=0;i<10;i++) box(`${-.65+(i%5)*.3} ${i<5?1.05:1.7} 0`,.18,.4,.25,this.homeColors[i%6].roof,group);
+      } else if(id==='sofa') {
+        group.setAttribute('position',`${-width/2+.55} 0 -.3`);
+        box('0 .45 0',.85,.5,1.6,'#b8a2d6',group);
+        box('-.35 .9 0',.18,.9,1.6,'#9f85bf',group);
+        for(const z of [-.7,.7]) box(`0 .75 ${z}`,.85,.45,.15,'#9f85bf',group);
+      } else if(id==='rug') {
+        make('a-cylinder',{position:'0 .025 -.6',radius:.8,height:.025,color:this.homeColors[this.homeStyle.bed].roof},group);
+      } else if(id==='table') {
+        box('0 .65 .35',.85,.1,.7,'#d1ac7f',group);
+        for(const x of [-.3,.3]) for(const z of [.1,.6]) box(`${x} .3 ${z}`,.07,.6,.07,'#a17c5a',group);
+        make('a-cylinder',{position:'0 .78 .35',radius:.1,height:.16,color:'#fff3dc'},group);
+      } else if(id==='lamp') {
+        group.setAttribute('position',`${width/2-.35} 0 -1.3`);
+        make('a-cylinder',{position:'0 .7 0',radius:.035,height:1.4,color:'#bda16b'},group);
+        make('a-cone',{position:'0 1.5 0','radius-bottom':.27,'radius-top':.15,height:.35,
+          color:'#fff0be',material:'roughness: .8; emissive: #ffda88; emissiveIntensity: .3'},group);
+      } else if(id==='plant') {
+        group.setAttribute('position',`${-width/2+.35} 0 ${-depth/2+.4}`);
+        make('a-cylinder',{position:'0 .22 0',radius:.22,height:.4,color:'#c48b70'},group);
+        for(let i=0;i<3;i++) {
+          make('a-cylinder',{position:`${(i-1)*.1} .65 0`,radius:.018,height:.55,color:'#64986a'},group);
+          make('a-sphere',{position:`${(i-1)*.15} ${.9+i*.1} 0`,radius:.12,color:this.homeColors[i].wall},group);
+        }
+      }
+    }
+  },
   interactNeighborhood() {
-    const action=this.neighborhoodActions?.find(a=>this.viewer.distanceToSquared(a.point)<1.5**2);
+    const action=this.neighborhoodActions?.filter(a=>this.viewer.distanceToSquared(a.point)<1.5**2)
+      .sort((a,b)=>this.viewer.distanceToSquared(a.point)-this.viewer.distanceToSquared(b.point))[0];
     if(!action) return false;
     if(this.fashion?.phase==='show') {this.notice('Enjoy the show! Visit your friends after judging.');return true;}
-    if(action.kind==='talk') {
+    if(action.kind==='decor') {this.decorateHome(action.item);}
+    else if(action.kind==='talk') {
       const f=action.friend,text=`${f.name}: ${f.lines[f.dialogueIndex++%f.lines.length]}`;
       this.conversation.setAttribute('position',`${f.x} 3.8 ${f.z-4.2}`);
       this.conversation.setAttribute('sign','text',text);this.notice(text);
