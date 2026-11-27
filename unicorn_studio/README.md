@@ -6,7 +6,7 @@ The current pass has a continuous horse body, a longer tapered equine head,
 textured chestnut coat, sculptural spiral horn, and layered rainbow mane and
 tail. Open `unicorn_blockout.blend` in Blender to inspect and edit the model;
 `preview.png` is the current side render. Open `index.html` in a browser to
-switch between the side and three-quarter renders. This is a render gallery;
+switch between side, three-quarter, and head-and-neck detail renders. This is a render gallery;
 orbiting and editing the model are available in Blender.
 
 To regenerate the scene and render with Blender:
@@ -29,3 +29,9 @@ coat bump and sheen, a gradual darker muzzle, keratin streaks and growth rings
 on hooves, and a pearlescent horn. Rainbow fibers use the Cycles Principled Hair
 shader. These materials are authored for Blender renders; a future game export
 will need texture baking and a separate hair material suitable for realtime use.
+
+The head-and-neck refinement replaces the overlapping throat blobs with a
+tapered neck loft. The longer angled face has a defined mandible and a clear
+throatlatch behind it; the eyes are smaller and the mane follows the new crest.
+The realtime export can be rebuilt with `export_game.py` from this directory
+or `blender --background --python unicorn_studio/export_game.py` from the root.

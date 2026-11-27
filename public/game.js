@@ -456,9 +456,11 @@ AFRAME.registerComponent('rainbow-world', {
   startFashionRound(now = Date.now()) {
     const f = this.fashion;
     if (f.phase !== 'results') { this.notice('This fashion round is already running!'); return; }
+    if (now < f.intermissionEnds) { this.notice('Five-minute intermission: the next round starts automatically.'); return; }
     for(const contestant of f.contestants) contestant.stage.remove();
     f.contestants = []; f.phase = 'decorate'; f.round++; f.deadline = now+300000;
     f.lastText = ''; f.paid = false;
+    f.intermissionEnds = null;
     if(!f.themeQueue?.length) {
       f.themeQueue=shuffled(THEMES);
       // Avoid an immediate repeat when starting another full cycle.
@@ -517,10 +519,11 @@ AFRAME.registerComponent('rainbow-world', {
     });
     this.notice('Fashion show! Look toward the pink runway.');
   },
-  finishFashionShow() {
+  finishFashionShow(now = Date.now()) {
     const f = this.fashion;
     if(f.phase !== 'show' || f.paid) return;
     f.paid = true; f.phase = 'results';
+    f.intermissionEnds = now + 300000;
     // Shuffle first: exact ties are a fair draw for every contestant.
     f.ranking = shuffled(f.contestants).sort((a,b)=>b.score-a.score);
     const prizes = [30,20,10];
@@ -536,9 +539,9 @@ AFRAME.registerComponent('rainbow-world', {
     });
     this.showBoard.setAttribute('sign','text',results);
     this.showTitle.setAttribute('sign','text',`Maya placed ${f.place}! +${f.prize} coins!`);
-    this.showFashionTimer(`Maya: ${f.place}/25! +${f.prize} coins`);
+    this.showFashionTimer('Intermission | 5:00');
     const j=f.ranking[place].judging;
-    document.querySelector('#fashion-results').textContent = `${results}. Maya: ${f.place} of 25, +${f.prize} coins. Your look: cute ${j.cute}/20, colors ${j.coordination}/20, theme ${j.theme}/50, harmony ${j.balance}/10, clashes -${j.clashes||0}. Exact ties use a fair draw. Yellow stand: next round.`;
+    document.querySelector('#fashion-results').textContent = `${results}. Maya: ${f.place} of 25, +${f.prize} coins. Your look: cute ${j.cute}/20, colors ${j.coordination}/20, theme ${j.theme}/50, harmony ${j.balance}/10, clashes -${j.clashes||0}. Exact ties use a fair draw. Next round after the five-minute intermission.`;
     this.notice(`Fashion prize: +${f.prize} coins! Place ${f.place}!`);
   },
   updateFashion(now = Date.now()) {
@@ -562,7 +565,12 @@ AFRAME.registerComponent('rainbow-world', {
         c.unicorn.object3D.rotation.y=active ? Math.sin(elapsed/600)*.6 : 0;
         c.unicorn.object3D.position.y=active ? Math.abs(Math.sin(elapsed/180))*.13 : 0;
       });
-      if(elapsed>=f.duration) this.finishFashionShow();
+      if(elapsed>=f.duration) this.finishFashionShow(now);
+    }
+    if (f.phase === 'results' && f.intermissionEnds) {
+      const seconds = Math.max(0, Math.ceil((f.intermissionEnds - now) / 1000));
+      this.showFashionTimer(`Intermission | ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2,'0')}`);
+      if (now >= f.intermissionEnds) this.startFashionRound(now);
     }
   },
   tick(time) {

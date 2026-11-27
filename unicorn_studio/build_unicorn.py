@@ -153,12 +153,8 @@ def hair_ribbon(name, points, width, mat, lane=0, depth=0.0):
     bevel=ob.modifiers.new('Soft hair edges','BEVEL');bevel.width=.008;bevel.segments=3
     return ob
 
-def horse_head_mesh():
-    """A long tapered equine head built from smooth profile rings."""
-    sections=[
-        (-.98,2.72,.075,.13),(-.985,2.62,.13,.17),(-1.02,2.51,.17,.185),
-        (-1.08,2.40,.165,.17),(-1.16,2.28,.145,.15),(-1.26,2.17,.12,.135),
-        (-1.37,2.08,.13,.16),(-1.47,2.035,.12,.165),(-1.55,2.025,.085,.14)]
+def profile_mesh(name, sections):
+    """Loft cross-sections along an anatomical centerline."""
     verts=[];faces=[];sides=32
     for i,(x,z,rad,width) in enumerate(sections):
         prev=sections[max(0,i-1)];nxt=sections[min(len(sections)-1,i+1)]
@@ -175,7 +171,7 @@ def horse_head_mesh():
     faces.append(tuple(reversed(range(sides))))
     faces.append(tuple((len(sections)-1)*sides+j for j in range(sides)))
     mesh=bpy.data.meshes.new('Equine head profile');mesh.from_pydata(verts,[],faces);mesh.materials.append(coat);mesh.update()
-    obj=bpy.data.objects.new('Tapered horse head',mesh);bpy.context.collection.objects.link(obj)
+    obj=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(obj)
     for poly in mesh.polygons:poly.use_smooth=True
     return obj
 
@@ -186,15 +182,23 @@ def skin_uv(*args,**kwargs):
 skin_uv('Barrel',(.15,0,1.48),(.94,.34,.40),coat)
 skin_uv('Chest',(-.48,0,1.46),(.38,.34,.45),coat)
 skin_uv('Rump',(.78,0,1.53),(.41,.35,.44),coat)
-neck=skin_uv('Neck',(-.72,0,1.98),(.31,.31,.72),coat);neck.rotation_euler[1]=-.42
-skin_uv('Throat',(-.88,0,2.05),(.25,.27,.46),coat).rotation_euler[1]=-.32
-skin.append(horse_head_mesh())
+# Neck broadens toward the chest and tapers sharply toward the poll.
+# A clean throatlatch below the jaw leaves space behind the angled lower face.
+skin.append(profile_mesh('Tapered arched neck',[
+    (-.40,1.48,.27,.26),(-.45,1.67,.30,.27),(-.51,1.87,.26,.235),
+    (-.60,2.08,.22,.20),(-.69,2.29,.18,.17),(-.80,2.49,.135,.14),
+    (-.89,2.64,.11,.125),(-.94,2.70,.065,.10)]))
+skin.append(profile_mesh('Long sloping horse head',[
+    (-.94,2.72,.075,.115),(-.98,2.62,.12,.15),(-1.05,2.50,.155,.18),
+    (-1.15,2.38,.15,.165),(-1.28,2.25,.14,.15),(-1.42,2.13,.125,.14),
+    (-1.55,2.04,.115,.15),(-1.65,1.995,.105,.145),(-1.71,1.985,.055,.12)]))
+skin_uv('Mandible and masseter',(-1.025,0,2.425),(.16,.185,.20),coat)
 # Eyes and nostrils on both visible sides.
 for s in (-1,1):
-    uv('Eye socket',(-1.075,s*.172,2.49),(.065,.025,.075),muzzle,32,20)
-    uv('Eye',(-1.09,s*.194,2.495),(.038,.018,.05),eyemat,32,20)
-    uv('Eye shine',(-1.105,s*.211,2.513),(.012,.007,.015),white,20,12)
-    uv('Nostril',(-1.48,s*.145,2.085),(.043,.025,.026),eyemat,24,16)
+    uv('Eye socket',(-1.075,s*.172,2.49),(.055,.022,.049),muzzle,32,20)
+    uv('Eye',(-1.09,s*.194,2.495),(.033,.017,.035),eyemat,32,20)
+    uv('Eye shine',(-1.105,s*.211,2.513),(.009,.006,.011),white,20,12)
+    uv('Nostril',(-1.65,s*.133,2.035),(.043,.025,.026),eyemat,24,16)
     ear=skin_uv('Ear',(-.91,s*.15,2.87),(.078,.065,.21),coat,32,20);ear.rotation_euler[1]=-.16
     uv('Inner ear',(-.91,s*.204,2.89),(.036,.012,.13),muzzle,24,16).rotation_euler[1]=-.16
 
@@ -221,9 +225,9 @@ bpy.ops.object.select_all(action='DESELECT')
 for o in skin:o.select_set(True)
 bpy.context.view_layer.objects.active=skin[0];bpy.ops.object.join()
 body=bpy.context.object;body.name='Continuous horse anatomy'
-rem=body.modifiers.new('Blend anatomy','REMESH');rem.mode='VOXEL';rem.voxel_size=.032
+rem=body.modifiers.new('Blend anatomy','REMESH');rem.mode='VOXEL';rem.voxel_size=.024
 bpy.context.view_layer.objects.active=body;bpy.ops.object.modifier_apply(modifier=rem.name)
-sm=body.modifiers.new('Soften transitions','SMOOTH');sm.factor=1.35;sm.iterations=5
+sm=body.modifiers.new('Soften transitions','SMOOTH');sm.factor=1.0;sm.iterations=4
 bpy.ops.object.modifier_apply(modifier=sm.name)
 for p in body.data.polygons:p.use_smooth=True
 
@@ -265,12 +269,12 @@ def groom(name, paths, count):
         for j,bp in enumerate(fiber.data.splines[0].bezier_points):
             bp.radius=max(.015,(1-j/(len(points)-1))**.65)
 
-groom('Mane',[(-.95,-.02,2.75),(-.82,-.20,2.66),(-.69,-.29,2.45),(-.49,-.31,2.19),(-.29,-.30,2.00)],280)
+groom('Mane',[(-.91,-.01,2.73),(-.73,-.11,2.58),(-.56,-.16,2.38),(-.38,-.19,2.14),(-.21,-.22,1.96)],280)
 groom('Forelock',[(-1.02,-.01,2.76),(-1.15,-.12,2.73),(-1.22,-.17,2.60),(-1.21,-.19,2.45)],130)
 groom('Tail',[(1.08,0,1.72),(1.29,-.02,1.61),(1.47,-.02,1.30),(1.55,-.03,.97),(1.68,-.04,.65)],360)
 # Fine mouth crease follows the lower muzzle on each side.
 for side in (-1,1):
-    lock('Mouth crease',[(-1.56,side*.085,1.985),(-1.49,side*.125,1.975),(-1.41,side*.123,2.005)],.005,muzzle)
+    lock('Mouth crease',[(-1.70,side*.085,1.965),(-1.64,side*.123,1.937),(-1.55,side*.135,1.966)],.005,muzzle)
 
 # Floor, studio light, camera and transparent-free simple backdrop.
 groundmat=principled('Warm studio floor',(.16,.19,.15),.82)
@@ -297,4 +301,11 @@ bpy.ops.render.render(write_still=True)
 cam.location=(-4.7,-7.5,3.0)
 cam.rotation_euler=(Vector((0,0,1.65))-cam.location).to_track_quat('-Z','Y').to_euler()
 scene.render.filepath=str(OUT/'preview_three_quarter.png')
+bpy.ops.render.render(write_still=True)
+
+# Detail view for reviewing the jaw, throatlatch, and neck transition.
+cam.location=(-1.0,-7,2.55)
+cam.data.ortho_scale=2.45
+cam.rotation_euler=(Vector((-.85,0,2.30))-cam.location).to_track_quat('-Z','Y').to_euler()
+scene.render.filepath=str(OUT/'preview_head.png')
 bpy.ops.render.render(write_still=True)

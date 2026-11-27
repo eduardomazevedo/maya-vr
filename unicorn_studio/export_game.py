@@ -49,7 +49,7 @@ coat.node_tree.links.new(texture.outputs['Color'], coat.node_tree.nodes.get('Pri
 body.data.materials.clear()
 body.data.materials.append(coat)
 decimate = body.modifiers.new('Realtime body detail', 'DECIMATE')
-decimate.ratio = .42
+decimate.ratio = .28
 bpy.ops.object.modifier_apply(modifier=decimate.name)
 
 models = [o for o in scene.objects if o.type in {'MESH','CURVE'} and o.name != 'Ground']

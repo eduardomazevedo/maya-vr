@@ -376,6 +376,8 @@ test('show outfits are frozen, and the next-round stand keeps purchases and mone
   world.updateFashion(f.showStarted+f.duration); const balance=world.money;
   const stand=world.shopItems.find(item=>item.id==='round');
   rig.object3D.position.copy(stand.point).add(new Vector3(0,-1.6,0)); world.buyNearby();
+  assert.equal(f.phase,'results');
+  world.updateFashion(f.intermissionEnds);
   assert.equal(f.phase,'decorate'); assert.equal(f.round,2);
   assert.equal(f.contestants.length,0); assert.equal(world.money,balance);
   assert.ok(world.owned.has('crown')); assert.ok(world.equipped.has('crown'));
@@ -419,7 +421,7 @@ test('themes and opponent looks vary over rounds without changing the scoring ru
     for(const c of f.contestants.slice(1)) {
       looks.add(c.items.join(',')); assert.equal(c.score,judge(c.items,f.theme).score);
     }
-    world.finishFashionShow(); world.startFashionRound();
+    world.finishFashionShow(); world.startFashionRound(world.fashion.intermissionEnds);
   }
   assert.ok(themes.size>=2); assert.ok(looks.size>=5);
 });
@@ -503,4 +505,20 @@ test('only nearby shop rows render, while all items remain reachable and purchas
   assert.equal(first.stand.object3D.visible,true);assert.equal(last.stand.object3D.visible,false);
   rig.object3D.position.copy(last.point).add(new Vector3(0,-1.6,0));world.tick(100);
   assert.equal(first.stand.object3D.visible,false);assert.equal(last.stand.object3D.visible,true);
+});
+
+ test('post-show intermission lasts five minutes in both displays and blocks early restart', () => {
+  const {world,timerLabel,timer}=setup();
+  const f=world.fashion;world.updateFashion(f.deadline);
+  const ended=f.showStarted+f.duration;world.updateFashion(ended);
+  assert.equal(f.intermissionEnds,ended+300000);
+  assert.equal(timerLabel.textContent,'Intermission | 5:00');
+  world.startFashionRound(ended+1000);assert.equal(f.phase,'results');
+  world.updateFashion(ended+299000);
+  assert.equal(timerLabel.textContent,'Intermission | 0:01');
+  assert.equal(timer.attrs.sign.text,'Intermission | 0:01');
+  assert.equal(f.round,1);
+  const balance=world.money;world.updateFashion(ended+300000);
+  assert.equal(f.phase,'decorate');assert.equal(f.round,2);
+  assert.equal(f.deadline,ended+600000);assert.equal(world.money,balance);
 });

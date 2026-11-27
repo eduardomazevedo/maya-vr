@@ -50,9 +50,10 @@ Cute wearable potions are permanent decorations for this session: Love potion
 floating-bubble decoration to your unicorn. They can be reset and re-equipped
 for free like other purchased accessories.
 
-After the show, visit the yellow **Next fashion round** stand (last shop row)
-and use right A / keyboard B to start another five minutes. Money and owned items
-are kept; the old show contestants are cleared. Refreshing restarts the entire game.
+After the show, a five-minute intermission counts down on the page and in VR.
+The next five-minute dress-up round starts automatically when the break ends.
+Money and owned items are kept; the old contestants are cleared. The yellow
+next-round stand cannot skip the intermission. Refreshing restarts the game.
 
 ## Playing
 
@@ -166,7 +167,7 @@ announced palette/motif scoring, and matching shop items for every theme.
 
 Maya, the five rainbow dancers, and all fashion contestants use the unicorn
 from the standalone Blender studio. The local `/models/unicorn.glb` export is
-about 1.4 MB with 39,000 triangles and 13 material groups. All instances share
+about 1.5 MB with 41,000 triangles and 13 material groups. All instances share
 geometry, textures, and materials. The chestnut coat color is baked at 1024 pixels;
 the rainbow groom is simplified and uses browser materials. Blender's procedural
 bump and Cycles hair shading remain in the studio scene.
