@@ -171,6 +171,14 @@ geometry, textures, and materials. The chestnut coat color is baked at 1024 pixe
 the rainbow groom is simplified and uses browser materials. Blender's procedural
 bump and Cycles hair shading remain in the studio scene.
 
+Unicorns start in six different palettes: Chestnut Sunset, Pearl Rainbow, Rose
+Garden, Lilac Dream, Blue Lagoon, and Mint Meadow. Each holds its colors for
+20 seconds, then blends into the next palette over four seconds. Their rainbow
+manes and tails change with the coat. Coat shading and the darker muzzle are
+preserved. Only the changing materials are copied per unicorn; geometry and
+textures remain shared. These colors are decorative and do not change outfit
+judging or theme scores.
+
 Regenerate the game asset after changing the saved Blender scene with:
 
 ```sh
