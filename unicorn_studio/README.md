@@ -23,3 +23,9 @@ longer resembles pebbled leather. Both camera views render during generation.
 The face, anatomical transitions, and hair grooming still need refinement.
 The build script regenerates the entire scene: edits made directly in Blender
 should be saved under a separate filename before running it again.
+
+The material study uses procedural chestnut pigment variation, fine directional
+coat bump and sheen, a gradual darker muzzle, keratin streaks and growth rings
+on hooves, and a pearlescent horn. Rainbow fibers use the Cycles Principled Hair
+shader. These materials are authored for Blender renders; a future game export
+will need texture baking and a separate hair material suitable for realtime use.

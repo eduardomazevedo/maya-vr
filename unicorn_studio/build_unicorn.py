@@ -29,13 +29,77 @@ rainbow=[principled('Mane '+n,c,.31,.03) for n,c in [
     ('Ruby',(.65,.055,.09)),('Tangerine',(.95,.29,.06)),('Gold',(.98,.68,.08)),
     ('Leaf',(.12,.48,.22)),('Azure',(.08,.32,.76)),('Violet',(.35,.16,.68)),('Rose',(.75,.15,.48))]]
 dark_hair=principled('Chestnut mane undercoat',(.12,.035,.018),.48)
-for mat in [coat,muzzle]:
-    bs=mat.node_tree.nodes.get('Principled BSDF')
-    noise=mat.node_tree.nodes.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=145
-    noise.inputs['Detail'].default_value=2
-    bump=mat.node_tree.nodes.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.045;bump.inputs['Distance'].default_value=.004
-    mat.node_tree.links.new(noise.outputs['Fac'],bump.inputs['Height'])
-    mat.node_tree.links.new(bump.outputs['Normal'],bs.inputs['Normal'])
+# Procedural materials use scene-space coordinates for consistent physical scale.
+# Each layer has a separate purpose: pigment, fiber relief, and highlight response.
+def node(mat, kind, label):
+    n=mat.node_tree.nodes.new(kind);n.label=label;return n
+
+def link(mat, output, input):mat.node_tree.links.new(output,input)
+
+def noise_layer(mat, vector, scale, detail=2):
+    n=node(mat,'ShaderNodeTexNoise','Surface variation')
+    n.inputs['Scale'].default_value=scale;n.inputs['Detail'].default_value=detail
+    link(mat,vector,n.inputs['Vector']);return n
+
+def ramp_layer(mat, source, stops):
+    r=node(mat,'ShaderNodeValToRGB','Material tones')
+    r.color_ramp.elements.remove(r.color_ramp.elements[1])
+    for i,(position,color) in enumerate(stops):
+        e=r.color_ramp.elements[0] if i==0 else r.color_ramp.elements.new(position)
+        e.position=position;e.color=(*color,1)
+    link(mat,source,r.inputs['Fac']);return r.outputs['Color']
+
+bs=coat.node_tree.nodes.get('Principled BSDF')
+position=node(coat,'ShaderNodeNewGeometry','Shared physical coordinates').outputs['Position']
+pigment=noise_layer(coat,position,3.5,3)
+palette=ramp_layer(coat,pigment.outputs['Fac'],[(.15,(.18,.055,.022)),(.5,(.215,.067,.027)),(.85,(.25,.083,.035))])
+# Fade gently into darker velvet at the muzzle rather than attaching a colored blob.
+xyz=node(coat,'ShaderNodeSeparateXYZ','Head position');link(coat,position,xyz.inputs['Vector'])
+mask=node(coat,'ShaderNodeMapRange','Muzzle pigment fade');mask.clamp=True
+mask.inputs['From Min'].default_value=-1.26;mask.inputs['From Max'].default_value=-1.53
+link(coat,xyz.outputs['X'],mask.inputs['Value'])
+mix=node(coat,'ShaderNodeMixRGB','Muzzle pigmentation');mix.inputs[2].default_value=(.055,.032,.023,1)
+link(coat,mask.outputs['Result'],mix.inputs[0]);link(coat,palette,mix.inputs[1]);link(coat,mix.outputs[0],bs.inputs['Base Color'])
+# Stretch noise to create short fine fibers rather than round leather pores.
+stretch=node(coat,'ShaderNodeVectorMath','Fine coat fiber direction');stretch.operation='MULTIPLY'
+stretch.inputs[1].default_value=(38,230,250);link(coat,position,stretch.inputs[0])
+fibers=noise_layer(coat,stretch.outputs['Vector'],1,2)
+bump=node(coat,'ShaderNodeBump','Microscopic coat fibers');bump.inputs['Strength'].default_value=.19;bump.inputs['Distance'].default_value=.0011
+link(coat,fibers.outputs['Fac'],bump.inputs['Height']);link(coat,bump.outputs['Normal'],bs.inputs['Normal'])
+rough=ramp_layer(coat,pigment.outputs['Fac'],[(0,(.39,.39,.39)),(1,(.58,.58,.58))])
+link(coat,rough,bs.inputs['Roughness'])
+bs.inputs['Sheen Weight'].default_value=.3;bs.inputs['Sheen Roughness'].default_value=.55
+bs.inputs['Subsurface Weight'].default_value=.025
+
+# Hoof keratin: subtly vertical streaks and soft horizontal growth rings.
+bs=hoofmat.node_tree.nodes.get('Principled BSDF')
+tex=node(hoofmat,'ShaderNodeTexCoord','Hoof local coordinates').outputs['Generated']
+stretch=node(hoofmat,'ShaderNodeVectorMath','Vertical keratin streaks');stretch.operation='MULTIPLY';stretch.inputs[1].default_value=(12,12,.5)
+link(hoofmat,tex,stretch.inputs[0]);grain=noise_layer(hoofmat,stretch.outputs['Vector'],4,2)
+color=ramp_layer(hoofmat,grain.outputs['Fac'],[(.15,(.045,.032,.022)),(.85,(.075,.055,.038))]);link(hoofmat,color,bs.inputs['Base Color'])
+wave=node(hoofmat,'ShaderNodeTexWave','Hoof growth rings');wave.bands_direction='Z';wave.inputs['Scale'].default_value=32;wave.inputs['Distortion'].default_value=1.2
+link(hoofmat,tex,wave.inputs['Vector'])
+bump=node(hoofmat,'ShaderNodeBump','Keratin ridges');bump.inputs['Strength'].default_value=.14;bump.inputs['Distance'].default_value=.0008
+link(hoofmat,wave.outputs['Color'],bump.inputs['Height']);link(hoofmat,bump.outputs['Normal'],bs.inputs['Normal']);bs.inputs['Roughness'].default_value=.43
+
+# Hair uses the Cycles fiber shader, with transmission and glints along each strand.
+for mat in rainbow:
+    nodes=mat.node_tree.nodes;output=nodes.get('Material Output')
+    hair=node(mat,'ShaderNodeBsdfHairPrincipled','Dyed rainbow hair fibers');hair.parametrization='COLOR'
+    hair.inputs['Color'].default_value=mat.diffuse_color
+    hair.inputs['Roughness'].default_value=.34
+    info=node(mat,'ShaderNodeHairInfo','Per-strand variation')
+    variation=node(mat,'ShaderNodeMapRange','Natural highlight variation')
+    variation.inputs['To Min'].default_value=.25;variation.inputs['To Max'].default_value=.43
+    link(mat,info.outputs['Random'],variation.inputs['Value']);link(mat,variation.outputs['Result'],hair.inputs['Roughness'])
+    link(mat,hair.outputs[0],output.inputs['Surface'])
+
+# Horn has warm pearly color variation and fine irregular mineral grain.
+bs=hornmat.node_tree.nodes.get('Principled BSDF')
+tex=node(hornmat,'ShaderNodeTexCoord','Horn coordinates').outputs['Generated']
+n=noise_layer(hornmat,tex,12,3)
+link(hornmat,ramp_layer(hornmat,n.outputs['Fac'],[(.1,(.35,.22,.10)),(.9,(.82,.72,.51))]),bs.inputs['Base Color'])
+bs.inputs['Coat Weight'].default_value=.2;bs.inputs['Coat Roughness'].default_value=.3
 
 def uv(name, loc, scale, mat, seg=40, rings=24):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, location=loc)
@@ -216,9 +280,9 @@ world.node_tree.nodes['Background'].inputs['Color'].default_value=(.20,.24,.31,1
 world.node_tree.nodes['Background'].inputs['Strength'].default_value=.35
 def area(name,loc,power,size,color):
     bpy.ops.object.light_add(type='AREA',location=loc);o=bpy.context.object;o.name=name;o.data.energy=power;o.data.shape='DISK';o.data.size=size;o.data.color=color;o.rotation_euler=(Vector((0,0,1.6))-o.location).to_track_quat('-Z','Y').to_euler()
-area('Large warm key',(-3,-4,6),650,4.0,(1,.82,.65));area('Cool fill',(1,4,4),480,3.5,(.62,.76,1));area('Hair rim',(2,-2,3.5),550,2.5,(1,.45,.22))
+area('Large warm key',(-3,-4,6),650,4.0,(1,.82,.65));area('Cool fill',(1,4,4),480,3.5,(.62,.76,1));area('Hair rim',(2,-2,3.5),550,2.5,(1,.86,.69))
 bpy.ops.object.camera_add(location=(-.05,-8.6,2.75));cam=bpy.context.object;cam.name='Portrait camera';cam.rotation_euler=(Vector((0,0,1.68))-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.type='ORTHO';cam.data.ortho_scale=4.6;bpy.context.scene.camera=cam
-scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=48;scene.cycles.use_denoising=True
+scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=64;scene.cycles.use_denoising=True
 scene.render.resolution_x=1100;scene.render.resolution_y=850;scene.render.resolution_percentage=100
 scene.view_settings.view_transform='AgX'
 scene.render.image_settings.file_format='PNG';scene.render.filepath=str(OUT/'preview.png')
