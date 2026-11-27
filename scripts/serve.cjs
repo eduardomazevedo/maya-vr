@@ -29,6 +29,8 @@ const files = {
   '/index.html': [path.join(root, 'public/index.html'), 'text/html; charset=utf-8'],
   '/game.js': [path.join(root, 'public/game.js'), 'text/javascript; charset=utf-8'],
   '/polish.js': [path.join(root, 'public/polish.js'), 'text/javascript; charset=utf-8'],
+  '/unicorn.js': [path.join(root, 'public/unicorn.js'), 'text/javascript; charset=utf-8'],
+  '/models/unicorn.glb': [path.join(root, 'public/models/unicorn.glb'), 'model/gltf-binary'],
   '/aframe.min.js': [bundle, 'text/javascript; charset=utf-8'],
 };
 const port = Number(process.env.PORT || 8443);

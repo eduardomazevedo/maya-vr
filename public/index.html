@@ -16,6 +16,7 @@
     button { margin-top: 8px; border: 0; border-radius: 8px; background: #6745a1; color: white; padding: 8px 12px; cursor: pointer; }
   </style>
   <script src="/aframe.min.js"></script>
+  <script src="/unicorn.js"></script>
   <script src="/game.js"></script>
   <script src="/polish.js"></script>
 </head>
@@ -27,6 +28,7 @@
     <p id="wallet">Coins: 0 · Maya money: $0 (pretend)</p>
     <p>You have 5 minutes to decorate! Try 21 themes, including Mint Meadow, Sky Blue Ball and Honey Garden. Theme matching is half your score. All 25 contestants get the same rules; ties use a fair draw. Top-three prizes: 30, 20, and 10 coins!</p>
     <p>The shop has 51 decorations, with matching rose, lilac, peach, mint, sky-blue and honey-gold sets! Press right A (Quest) or B (keyboard) to buy or equip; press again to take it off. Reset is free. The yellow stand starts another fashion round. Follow the gold dots through the easier maze for 10 coins!</p>
+    <p id="model-status">Loading studio unicorns…</p>
     <p id="performance">Checking frame rate…</p>
     <p id="status">Checking VR support…</p>
     <button onclick="document.getElementById('welcome').hidden = true">Hide this note</button>
@@ -39,7 +41,8 @@
     <a-plane sign="text: Fly into coins! Each coin = $1 of pretend money.; color: #60527b" position="0 3.6 -5" width="3.5" height=".4375"></a-plane>
 
     <template id="unicorn-template">
-    <a-entity class="unicorn">
+    <a-entity class="unicorn" unicorn-model>
+    <a-entity class="unicorn-fallback">
       <a-sphere segments-width="16" segments-height="12" position="0 1.15 0" scale=".85 .46 .36" color="#ffc4e8"></a-sphere>
       <a-cylinder segments-radial="12" position="-.53 1.62 0" rotation="0 0 -23" radius=".23" height=".8" color="#ffc4e8"></a-cylinder>
       <a-sphere segments-width="16" segments-height="12" position="-.8 1.98 0" scale=".4 .27 .25" color="#ffc4e8"></a-sphere>
@@ -68,6 +71,7 @@
         <a-sphere segments-width="16" segments-height="12" position=".13 -.2 0" scale=".17 .4 .16" color="#f6a4d5"></a-sphere>
         <a-sphere segments-width="16" segments-height="12" position=".19 -.38 .025" scale=".14 .3 .14" color="#c59cf3"></a-sphere>
       </a-entity>
+    </a-entity>
     </a-entity>
     </template>
     <a-sphere position="-2.5 2 -5" radius=".16" color="#ffd65c" animation="property: position; to: -2.5 2.35 -5; dir: alternate; loop: true; dur: 2000; easing: easeInOutSine"></a-sphere>

@@ -164,6 +164,24 @@ announced palette/motif scoring, and matching shop items for every theme.
 
 ## Visuals and Quest performance
 
+Maya, the five rainbow dancers, and all fashion contestants use the unicorn
+from the standalone Blender studio. The local `/models/unicorn.glb` export is
+about 1.4 MB with 39,000 triangles and 13 material groups. All instances share
+geometry, textures, and materials. The chestnut coat color is baked at 1024 pixels;
+the rainbow groom is simplified and uses browser materials. Blender's procedural
+bump and Cycles hair shading remain in the studio scene.
+
+Regenerate the game asset after changing the saved Blender scene with:
+
+```sh
+blender --background --python unicorn_studio/export_game.py
+```
+
+The studio source is preserved. Classic unicorn geometry appears while the
+asset loads, and remains as a fallback if it cannot load. The welcome note
+reports model loading status. **Restart the server after this update** to enable
+the new model and script routes, then refresh the browser.
+
 The scene uses warm directional and hemisphere light, filmic tone mapping,
 procedural daylight and grass textures, a metallic horn, eye highlights, and
 soft contact shadows. No remote images, models, or global installs are needed.

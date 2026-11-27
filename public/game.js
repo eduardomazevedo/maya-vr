@@ -174,12 +174,6 @@ AFRAME.registerComponent('rainbow-world', {
       const unicorn = document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
       unicorn.setAttribute('scale', '.7 .7 .7');
       stage.appendChild(unicorn);
-      // Low-poly candyfloss puffs around the body and mane.
-      for (let i = 0; i < 9; i++) {
-        const angle = i * Math.PI * 2 / 9;
-        make('a-sphere', {position: `${Math.cos(angle)*.61} ${1.22 + Math.sin(angle)*.28} .12`,
-          radius: .25, 'segments-width': 8, 'segments-height': 6, color: i % 2 ? '#ffd6ef' : '#ffb3e1'}, unicorn);
-      }
       this.dancers.push({el: unicorn, phase: index * 1.3});
     });
     // First coin directly ahead, followed by a trail above the rainbow.
@@ -348,7 +342,11 @@ AFRAME.registerComponent('rainbow-world', {
     const offset = {crown: -.9, hat: -1, wings: -.2, bow: -.2, glasses: -.6, saddle: -.1, necklace: -.2, boots: .95,
       flowers: -.85, cape: -.1, headphones: -.7, tailbow: .2,
       potionPink: .2, potionBlue: .2, potionGold: .2};
-    const group = make('a-entity', {position: display ? `0 ${offset[id]} 0` : '0 0 0'}, unicorn);
+    const fitted = ['crown','hat','flowers'].includes(id) ? '-.20 .08 0'
+      : ['glasses','headphones'].includes(id) ? '-.03 .09 0'
+      : id === 'boots' ? '.085 0 0' : id === 'tailbow' ? '0 .4 0' : '0 0 0';
+    const group = make('a-entity', {position: display ? `0 ${offset[id]} 0` : fitted}, unicorn);
+    if (!display && id === 'boots') group.setAttribute('scale', '1.11 1 1');
     group.accessoryId=id;
     if (!display && track) this.accessoryGroups.push(group);
     if (id === 'crown') {
