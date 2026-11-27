@@ -21,14 +21,15 @@
   <script src="/polish.js"></script>
 </head>
 <body>
-  <div id="show-hud" role="status"><div id="fashion-timer">Dress up! 5:00</div><div id="fashion-results"></div></div>
+  <div id="show-hud" role="status"><div id="fashion-timer">Next show: 25:00</div><div id="fashion-results"></div></div>
   <aside id="welcome">
     <h1>Maya's Unicorn World 🦄</h1>
     <p>Fly through coins to earn pretend Maya dollars! Quest: left stick flies where you look; right stick up/down changes height, left/right turns. Left X returns home. Desktop: drag to look, WASD to fly, E/Q up/down, R home. Press the goggles button for VR.</p>
     <p id="wallet">Coins: 0 · Maya money: $0 (pretend)</p>
-    <p>You have 5 minutes to decorate! Try 21 themes, including Mint Meadow, Sky Blue Ball and Honey Garden. Theme matching is half your score. All 25 contestants get the same rules; ties use a fair draw. Top-three prizes: 30, 20, and 10 coins!</p>
+    <p>Fashion shows start every 25 minutes! Try 21 themes, including Mint Meadow, Sky Blue Ball and Honey Garden. Theme matching is half your score. All 25 contestants get the same rules; ties use a fair draw. Top-three prizes: 30, 20, and 10 coins!</p>
     <p>The shop has 51 decorations, with matching rose, lilac, peach, mint, sky-blue and honey-gold sets! Press right A (Quest) or B (keyboard) to buy or equip; press again to take it off. Reset is free. After each show, a five-minute intermission counts down before the next round starts automatically. Follow the gold dots through the easier maze for 10 coins!</p>
     <p id="model-status">Loading studio unicorns…</p>
+    <p>Your neighborhood is behind spawn! Visit Maya’s cottage and press right A / keyboard B at its gold stand to grow it. Upgrades cost 10, 25, 50, then 100 coins. Use A / B near Cupcake, Starlight, Minty, or Sunny to chat. Homes and coins last until you refresh.</p>
     <p id="performance">Checking frame rate…</p>
     <p id="status">Checking VR support…</p>
     <button onclick="document.getElementById('welcome').hidden = true">Hide this note</button>
@@ -79,7 +80,7 @@
     <a-sphere position="2 1.1 -3" radius=".12" color="#b394ef"></a-sphere>
     <a-entity id="rig" flight-controls>
       <a-entity id="head" camera look-controls position="0 1.6 0">
-        <a-plane id="vr-timer" position="0 .48 -1.4" width="1.3" height=".1625" sign="text: Dress up! 5:00; color: #8b318b"></a-plane>
+        <a-plane id="vr-timer" position="0 .48 -1.4" width="1.3" height=".1625" sign="text: Next show: 25:00; color: #8b318b"></a-plane>
         <a-plane id="vr-wallet" position="0 -.43 -1.25" width="1.05" height=".13125" sign="text: Coins: 0 | Maya money: $0; color: #5b237d" material="depthTest: false" ></a-plane>
         <a-plane id="vr-performance" position="0 -.61 -1.4" width="1.05" height=".13125" sign="text: Checking frame rate; color: #60527b"></a-plane>
       </a-entity>

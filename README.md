@@ -7,7 +7,7 @@ Everything is served locally after a one-time bundle download.
 
 ## Dress-up timer and fashion show
 
-A five-minute timer starts when the scene loads, at the top of the webpage and
+A 25-minute timer starts when the scene loads, at the top of the webpage and
 in your VR view. Collect coins, visit the shop, and decorate Maya's unicorn
 before it reaches zero. The timer uses elapsed real time, including time spent
 in another tab. At zero, you move to the audience beside the pink runway for an
@@ -51,7 +51,8 @@ floating-bubble decoration to your unicorn. They can be reset and re-equipped
 for free like other purchased accessories.
 
 After the show, a five-minute intermission counts down on the page and in VR.
-The next five-minute dress-up round starts automatically when the break ends.
+Dress-up resumes automatically when the break ends. The next show starts 25
+minutes after the previous show began (including show time and intermission).
 Money and owned items are kept; the old contestants are cleared. The yellow
 next-round stand cannot skip the intermission. Refreshing restarts the game.
 
@@ -156,7 +157,7 @@ and free re-equipping, flight controls, stopping, bounds,
 returning home, and Quest input handling with simulated inputs. Rendering and
 physical controller behavior still need a browser/headset check.
 
-Fashion checks cover the five-minute countdown in both displays, automatic show
+Fashion checks cover the 25-minute countdown in both displays, automatic show
 entry, decorated opponents, all three rankings and prizes, preventing duplicate
 payouts, locked show outfits, spending the winnings, starting the next round,
 coordination and theme scoring, equal judging, varied rival outfits, and fair ties.
@@ -215,3 +216,20 @@ recognizes the new `/polish.js` route, then refresh the Quest page.
 
 Frame-rate API and FPS-readout behavior are covered by simulated tests. Visual
 appearance, real device performance, and thermal behavior require a Quest check.
+
+## Unicorn neighborhood
+
+Fly behind spawn toward the cottages at positive Z. Maya’s home has a gold
+upgrade stand by the front door. Press right A / keyboard B nearby to enlarge
+it: Little Cottage → Cozy Home ($10) → Garden Villa ($25) → Grand Manor ($50) →
+Rainbow Palace ($100). Each upgrade expands the interior and adds a tower.
+The open doorway lets you explore inside. These purchases use the same pretend
+wallet as the shop. Upgrades persist across fashion rounds; refreshing resets them.
+
+Cupcake, Starlight, Minty, and Sunny live next door. Approach a neighbor and press
+A / B to cycle through their conversations. Their lines appear on a nearby board
+and in your wallet display. Conversations are scripted and do not award coins.
+
+Shows first begin 25 minutes after loading and then every 25 minutes from the
+previous show's start. The five-minute post-show intermission is included in
+that interval. Shopping, home upgrades, and conversations pause during the show.

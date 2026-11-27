@@ -194,6 +194,104 @@ AFRAME.registerComponent('rainbow-world', {
     this.buildMaze();
     this.buildShop();
     this.buildFashion();
+    this.buildNeighborhood();
+  },
+  buildNeighborhood() {
+    this.homeLevel = 0;
+    this.homeCosts = [10, 25, 50, 100];
+    this.homeNames = ['Little cottage', 'Cozy home', 'Garden villa', 'Grand manor', 'Rainbow palace'];
+    this.neighborhoodActions = [];
+    make('a-plane', {position:'0 3 -2.5',width:5,height:.625,
+      sign:'text: Your house & unicorn friends are behind spawn!'},this.el);
+    this.homeLabel = make('a-plane', {position:'0 4.6 9.8',rotation:'0 180 0',width:6,height:.75,
+      sign:'text: Maya\'s little cottage'},this.el);
+    const upgrade = make('a-entity',{position:'2.8 0 8'},this.el);
+    make('a-cylinder',{radius:.5,height:.6,color:'#e3c37a'},upgrade);
+    this.homeUpgradeLabel=make('a-plane',{position:'0 1.25 0',rotation:'0 180 0',width:3.2,height:.4,
+      sign:'text: Bigger house: $10 | A / B'},upgrade);
+    this.neighborhoodActions.push({kind:'home',point:new T.Vector3(2.8,1.6,8)});
+    this.drawHome();
+    const neighbors=[
+      {name:'Cupcake',x:-10,z:12,color:'#e6afc9',lines:[
+        'Welcome to our neighborhood! Your little cottage is next door.',
+        'Collect coins on the rainbow or finish the maze to grow your house.',
+        'My favorite thing is visiting friends between fashion shows!']},
+      {name:'Starlight',x:10,z:12,color:'#b8addf',lines:[
+        'Hello, Maya! I am Starlight. Come chat whenever you like.',
+        'Fashion shows start every 25 minutes. There is plenty of time to explore.',
+        'A matching bow and crown make a lovely outfit. What will you wear?']},
+      {name:'Minty',x:-10,z:24,color:'#a6d2b8',lines:[
+        'Hi! I am Minty. I love my peaceful green cottage.',
+        'The gold dots in the maze lead to ten coins at the exit.',
+        'Your house keeps its upgrades between fashion rounds!']},
+      {name:'Sunny',x:10,z:24,color:'#e7cf8d',lines:[
+        'Good to see you! I am Sunny. Welcome to my garden.',
+        'The stand by your front door makes your house bigger.',
+        'I like watching our coats change color in the sunshine!']}
+    ];
+    this.neighbors=neighbors;
+    for(const friend of neighbors) {
+      this.makeHouse(friend.x,friend.z,4,3,4,friend.color);
+      const stage=make('a-entity',{position:`${friend.x} 0 ${friend.z-3.5}`,'soft-contact':''},this.el);
+      const horse=document.querySelector('#unicorn-template').content.firstElementChild.cloneNode(true);
+      horse.setAttribute('scale','.75 .75 .75');stage.appendChild(horse);
+      make('a-plane',{position:'0 3 0',rotation:'0 180 0',width:4,height:.5,
+        sign:`text: ${friend.name} | A / B to talk`},stage);
+      friend.dialogueIndex=0;
+      this.neighborhoodActions.push({kind:'talk',friend,point:new T.Vector3(friend.x,1.6,friend.z-4)});
+    }
+    this.conversation=make('a-plane',{position:'0 3.8 7.8',rotation:'0 180 0',width:9,height:1.125,
+      sign:'text: Welcome home! Use A / B near a friend to chat.'},this.el);
+  },
+  makeHouse(x,z,width,height,depth,color) {
+    // Open front and visible doorway make the home easy to fly into and explore.
+    const house=make('a-entity',{position:`${x} 0 ${z}`},this.el);
+    make('a-box',{position:'0 -.1 0',width:width+.5,height:.2,depth:depth+.5,color:'#e6d5ba'},house);
+    for(const side of [-1,1]) make('a-box',{position:`${side*width/2} ${height/2} 0`,
+      width:.16,height,depth,color},house);
+    make('a-box',{position:`0 ${height/2} ${depth/2}`,width,height,depth:.16,color},house);
+    for(const side of [-1,1]) {
+      make('a-box',{position:`${side*(width/4+.45)} ${height/2} ${-depth/2}`,
+        width:width/2-.9,height,depth:.16,color},house);
+      make('a-box',{position:`${side*(width/4+.45)} ${height*.57} ${-depth/2-.1}`,
+        width:.7,height:.8,depth:.08,color:'#9bd8e2',material:'roughness: .2; metalness: .1'},house);
+    }
+    make('a-box',{position:`0 ${height-.25} ${-depth/2}`,width:1.8,height:.5,depth:.16,color},house);
+    make('a-cone',{position:`0 ${height+.6} 0`,height:1.5,'radius-bottom':Math.max(width,depth)*.76,
+      'radius-top':0,'segments-radial':4,rotation:'0 45 0',color:'#a586b6'},house);
+    make('a-box',{position:`${width*.3} .35 ${depth*.2}`,width:1.5,height:.5,depth:1.8,color:'#d8acd0'},house);
+    make('a-box',{position:`${width*.3} .65 ${depth*.2}`,width:1.4,height:.12,depth:1.7,color:'#fff0d6'},house);
+    return house;
+  },
+  drawHome() {
+    this.home?.remove();
+    const level=this.homeLevel,width=4+level*1.2,depth=4+level;
+    this.home=this.makeHouse(0,10+depth/2,width,2.7+level*.4,depth,'#e2b8d0');
+    // Each expansion adds a visible tower, so growth is recognizable from outside.
+    for(let i=0;i<level;i++) {
+      const x=(i%2?1:-1)*(width/2-.45),z=1+Math.floor(i/2)*1.5;
+      make('a-cylinder',{position:`${x} ${2+i*.25} ${z}`,radius:.6,height:4+i*.5,color:'#c8b4df'},this.home);
+      make('a-cone',{position:`${x} ${4.5+i*.5} ${z}`,radius:.85,'radius-bottom':.85,height:1.2,color:'#d1ab64'},this.home);
+    }
+    this.homeLabel.setAttribute('sign','text',`Maya's ${this.homeNames[level]} | Level ${level+1}/5`);
+    this.homeLabel.setAttribute('position',`0 ${4.6+level*.4} 9.0`);
+    this.homeUpgradeLabel.setAttribute('sign','text',level<4 ? `Bigger house: $${this.homeCosts[level]} | A / B` : 'Rainbow palace complete!');
+  },
+  interactNeighborhood() {
+    const action=this.neighborhoodActions?.find(a=>this.viewer.distanceToSquared(a.point)<1.5**2);
+    if(!action) return false;
+    if(this.fashion?.phase==='show') {this.notice('Enjoy the show! Visit your friends after judging.');return true;}
+    if(action.kind==='talk') {
+      const f=action.friend,text=`${f.name}: ${f.lines[f.dialogueIndex++%f.lines.length]}`;
+      this.conversation.setAttribute('position',`${f.x} 3.8 ${f.z-4.2}`);
+      this.conversation.setAttribute('sign','text',text);this.notice(text);
+    } else {
+      const cost=this.homeCosts[this.homeLevel];
+      if(cost===undefined) this.notice('Your rainbow palace is fully grown!');
+      else if(this.money<cost) this.notice(`Need $${cost} to enlarge your house. Collect coins or complete the maze!`);
+      else {this.money-=cost;this.homeLevel++;this.drawHome();this.notice(`Welcome to your ${this.homeNames[this.homeLevel]}!`);}
+    }
+    return true;
   },
   notice(text) {
     this.message = text;
@@ -417,9 +515,10 @@ AFRAME.registerComponent('rainbow-world', {
   buyNearby() {
     if (!this.viewer || !this.shopItems) return;
     this.el.camera.getWorldPosition(this.viewer);
+    if (this.interactNeighborhood()) return;
     const item = this.shopItems.filter(item => this.viewer.distanceToSquared(item.point) < 1.4**2)
       .sort((a,b) => this.viewer.distanceToSquared(a.point) - this.viewer.distanceToSquared(b.point))[0];
-    if (!item) { this.notice('Visit the pink shop to buy!'); return; }
+    if (!item) { this.notice('Visit the shop, your house upgrade stand, or a unicorn friend!'); return; }
     if (this.fashion?.phase === 'show') { this.notice('The show is on! Shop after the prizes.'); return; }
     if (item.id === 'round') { this.startFashionRound(); return; }
     if (item.id === 'reset') { this.resetUnicorn(); return; }
@@ -458,7 +557,7 @@ AFRAME.registerComponent('rainbow-world', {
     if (f.phase !== 'results') { this.notice('This fashion round is already running!'); return; }
     if (now < f.intermissionEnds) { this.notice('Five-minute intermission: the next round starts automatically.'); return; }
     for(const contestant of f.contestants) contestant.stage.remove();
-    f.contestants = []; f.phase = 'decorate'; f.round++; f.deadline = now+300000;
+    f.contestants = []; f.phase = 'decorate'; f.round++; f.deadline = Math.max(now+1000, f.nextShowAt || now+1500000);
     f.lastText = ''; f.paid = false;
     f.intermissionEnds = null;
     if(!f.themeQueue?.length) {
@@ -485,6 +584,7 @@ AFRAME.registerComponent('rainbow-world', {
     const f = this.fashion;
     if(f.phase !== 'decorate') return;
     f.phase = 'show'; f.showStarted = now;
+    f.nextShowAt = now + 1500000;
     this.maze.active = false;
     // Move the viewer to the audience so the automatic show can be seen in VR.
     const facing = new T.Vector3(); this.el.camera.getWorldDirection(facing);

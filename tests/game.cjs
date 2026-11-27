@@ -320,11 +320,11 @@ test('Quest sticks fly, snap once until released, and pause when session loses f
   assert.equal(rig.object3D.position.lengthSq(),0);
 });
 
-test('five-minute timer appears in both HUDs and starts a show with decorated rivals at zero', () => {
+test('25-minute timer appears in both HUDs and starts a show with decorated rivals at zero', () => {
   const {world,timer,timerLabel,rig} = setup();
-  const f=world.fashion, start=f.deadline-300000;
-  world.updateFashion(start); assert.match(timerLabel.textContent,/5:00/);
-  world.updateFashion(start+61000); assert.match(timer.attrs.sign.text,/3:59/);
+  const f=world.fashion, start=f.deadline-1500000;
+  world.updateFashion(start); assert.match(timerLabel.textContent,/25:00/);
+  world.updateFashion(start+61000); assert.match(timer.attrs.sign.text,/23:59/);
   world.updateFashion(f.deadline-1); assert.equal(f.phase,'decorate');
   world.maze.active=true;
   world.updateFashion(f.deadline);
@@ -520,5 +520,40 @@ test('only nearby shop rows render, while all items remain reachable and purchas
   assert.equal(f.round,1);
   const balance=world.money;world.updateFashion(ended+300000);
   assert.equal(f.phase,'decorate');assert.equal(f.round,2);
-  assert.equal(f.deadline,ended+600000);assert.equal(world.money,balance);
+  assert.equal(f.deadline,f.showStarted+1500000);assert.equal(world.money,balance);
+});
+
+test('home upgrades charge fairly, enlarge the house, and persist across rounds', () => {
+  const {world,rig}=setup();
+  rig.object3D.position.set(2.8,0,8);world.money=9;world.buyNearby();
+  assert.equal(world.homeLevel,0);assert.equal(world.money,9);
+  world.money=200;const original=world.home;
+  for(const cost of [10,25,50,100]) {
+    const balance=world.money;world.buyNearby();assert.equal(world.money,balance-cost);
+  }
+  assert.equal(world.homeLevel,4);assert.notEqual(world.home,original);
+  world.buyNearby();assert.equal(world.money,15);assert.equal(world.homeLevel,4);
+  const f=world.fashion;world.updateFashion(f.deadline);
+  world.updateFashion(f.showStarted+f.duration);world.updateFashion(f.intermissionEnds);
+  assert.equal(world.homeLevel,4);
+});
+
+test('neighbors talk on interaction, cycle their lines, and do not alter coins', () => {
+  const {world,rig}=setup();const friend=world.neighbors[0];
+  world.money=18;rig.object3D.position.set(friend.x,0,friend.z-4);
+  world.buyNearby();const greeting=world.message;assert.match(greeting,/Cupcake:/);
+  world.buyNearby();assert.notEqual(world.message,greeting);
+  world.buyNearby();world.buyNearby();assert.equal(world.message,greeting);
+  assert.equal(world.money,18);
+  world.updateFashion(world.fashion.deadline);
+  rig.object3D.position.set(friend.x,0,friend.z-4);const line=friend.dialogueIndex;
+  world.buyNearby();assert.equal(friend.dialogueIndex,line);
+});
+
+test('fashion show start times are 25 minutes apart including intermission', () => {
+  const {world}=setup();const f=world.fashion;const first=f.deadline;
+  world.updateFashion(first);world.updateFashion(first+f.duration);
+  world.updateFashion(f.intermissionEnds);assert.equal(f.deadline,first+1500000);
+  world.updateFashion(first+1499999);assert.equal(f.phase,'decorate');
+  world.updateFashion(first+1500000);assert.equal(f.phase,'show');
 });
