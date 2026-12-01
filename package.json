@@ -4,6 +4,7 @@
   "description": "Maya's tiny unicorn VR world",
   "main": "index.js",
   "scripts": {
+    "build": "node scripts/build.cjs",
     "dev": "node scripts/serve.cjs",
     "start": "node scripts/serve.cjs",
     "test": "node --test tests/*.cjs"

@@ -17,7 +17,7 @@ function loadUnicorn(scene) {
     source.setAttribute('visible', false);
     source.addEventListener('model-loaded', () => resolve(source.getObject3D('mesh')), {once: true});
     source.addEventListener('model-error', reject, {once: true});
-    source.setAttribute('gltf-model', '/models/unicorn.glb');
+    source.setAttribute('gltf-model', './models/unicorn.glb');
     scene.appendChild(source);
   });
   return unicornAsset;

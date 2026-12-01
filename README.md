@@ -5,6 +5,17 @@ unicorns dancing on a rainbow, endlessly respawning coins, a coin maze, and an
 accessory shop.
 Everything is served locally after a one-time bundle download.
 
+## Play online
+
+Open https://eduardomazevedo.github.io/maya-vr/ in the Quest browser or on a
+computer. No local server or certificate exception is needed. Game progress
+still lasts only for the current page session.
+
+Pushes to `main` run the checks and publish the game with GitHub Actions.
+`npm run build` also prepares a standalone `dist/` folder for any static host,
+including the A-Frame bundle. Only that folder is deployed; Blender source and
+local development certificates are not included in the website.
+
 ## Dress-up timer and fashion show
 
 A 25-minute timer starts when the scene loads, at the top of the webpage and
